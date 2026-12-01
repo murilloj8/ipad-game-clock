@@ -8,6 +8,10 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.sound) private var soundID = "buzzer"
     @AppStorage(SettingsKey.volume) private var volume = 0.9
     @AppStorage(SettingsKey.durationMs) private var durationMs = 12.0 * 60_000
+    @AppStorage(SettingsKey.ambienceOn) private var ambienceOn = false
+    @AppStorage(SettingsKey.ambience) private var ambienceID = "excited"
+    @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
+    @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
 
     @State private var minutes = 12
     @State private var seconds = 0
@@ -80,6 +84,38 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Crowd ambience") {
+                    Toggle("Play crowd noise", isOn: $ambienceOn)
+                        .font(.headline)
+                    ForEach(AmbienceCatalog.all) { scenario in
+                        Button {
+                            ambienceID = scenario.id
+                        } label: {
+                            HStack {
+                                Image(systemName: ambienceID == scenario.id ? "largecircle.fill.circle" : "circle")
+                                VStack(alignment: .leading) {
+                                    Text(scenario.name)
+                                    Text(scenario.description)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .opacity(ambienceOn ? 1 : 0.55)
+                    }
+                    HStack {
+                        Image(systemName: "speaker.wave.2")
+                        Slider(value: $ambienceVolume, in: 0...1, step: 0.05)
+                        Text("\(Int((ambienceVolume * 100).rounded()))%")
+                            .monospacedDigit()
+                            .frame(width: 48, alignment: .trailing)
+                    }
+                    Toggle("Only while the clock is running", isOn: $ambienceOnlyRunning)
+                }
+
                 Section("Digit color") {
                     HStack(spacing: 14) {
                         ForEach(Self.colors, id: \.hex) { c in
@@ -124,7 +160,7 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Volume") {
+                Section("Buzzer volume") {
                     HStack {
                         Slider(value: $volume, in: 0...1, step: 0.05)
                         Text("\(Int((volume * 100).rounded()))%")

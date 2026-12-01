@@ -17,6 +17,7 @@ as a folder reference). It is not intended for the App Store; you install it on 
 | `GameClock/SevenSegmentView.swift` | Seven-segment `Canvas` rendering, same geometry as the web app |
 | `GameClock/ContentView.swift` | Black full-screen face, gear, tap / 1-second long-press gestures, idle timer |
 | `GameClock/SettingsView.swift` | Time presets and custom entry, Start/Stop/Reset, colors, buzzer list with ▶ preview, volume |
+| `GameClock/AmbienceEngine.swift` | Crowd ambience (same scenarios and files as the web app) |
 | `GameClock/AudioEngine.swift` | `AVAudioSession(.playback)`, `AVAudioPlayer` + `prepareToPlay`, synthesized buzzer fallback |
 | `GameClockTests/TimerModelTests.swift` | XCTest suite mirroring `tests/unit/timer.test.js` |
 

@@ -94,6 +94,7 @@ final class ClockViewModel {
 
     private func buzz() {
         AudioEngine.shared.play(soundID)
+        AmbienceEngine.shared.duck()
         stopFlash()
         flashTask = Task { @MainActor [weak self] in
             for i in 0..<8 {

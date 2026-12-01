@@ -6,6 +6,10 @@ enum SettingsKey {
     static let sound = "sound"
     static let volume = "volume"
     static let durationMs = "durationMs"
+    static let ambienceOn = "ambienceOn"
+    static let ambience = "ambience"
+    static let ambienceVolume = "ambienceVolume"
+    static let ambienceOnlyRunning = "ambienceOnlyRunning"
 }
 
 struct ContentView: View {
@@ -17,6 +21,10 @@ struct ContentView: View {
     @AppStorage(SettingsKey.color) private var colorHex = "#ff2a1f"
     @AppStorage(SettingsKey.sound) private var soundID = "buzzer"
     @AppStorage(SettingsKey.volume) private var volume = 0.9
+    @AppStorage(SettingsKey.ambienceOn) private var ambienceOn = false
+    @AppStorage(SettingsKey.ambience) private var ambienceID = "excited"
+    @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
+    @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
 
     private var digitOpacity: Double {
         if model.flashDim { return 0.08 }
@@ -59,13 +67,31 @@ struct ContentView: View {
         .onAppear {
             model.soundID = soundID
             AudioEngine.shared.volume = Float(volume)
+            AmbienceEngine.shared.volume = Float(ambienceVolume)
+            syncAmbience()
         }
+        .onChange(of: ambienceOn) { _, _ in syncAmbience() }
+        .onChange(of: ambienceID) { _, _ in syncAmbience() }
+        .onChange(of: ambienceOnlyRunning) { _, _ in syncAmbience() }
+        .onChange(of: ambienceVolume) { _, newValue in AmbienceEngine.shared.volume = Float(newValue) }
         .onChange(of: soundID) { _, newValue in model.soundID = newValue }
         .onChange(of: volume) { _, newValue in AudioEngine.shared.volume = Float(newValue) }
         .onChange(of: model.isRunning) { _, running in
             // Keep the screen awake only while the clock runs.
             UIApplication.shared.isIdleTimerDisabled = running
             if running { showSettings = false }
+            syncAmbience()
+        }
+    }
+
+    /// Crowd noise plays when enabled, and (optionally) only while the clock runs.
+    private func syncAmbience() {
+        let engine = AmbienceEngine.shared
+        engine.setScenario(ambienceID)
+        if ambienceOn && (!ambienceOnlyRunning || model.isRunning) {
+            engine.start()
+        } else {
+            engine.stop()
         }
     }
 }
