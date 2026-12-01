@@ -1,4 +1,4 @@
-// Generates icons/icon-{180,192,512}.png: red seven-segment "12" on black.
+// Generates icons/icon-{180,192,512}.png and the iOS 1024 px app icon: red seven-segment "12" on black.
 // Pure Node (zlib only), no image libraries needed. Run: npm run icons
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
@@ -85,8 +85,14 @@ function render(size) {
   ]);
 }
 
-mkdirSync('icons', { recursive: true });
-for (const size of [180, 192, 512]) {
-  writeFileSync(`icons/icon-${size}.png`, render(size));
-  console.log(`icons/icon-${size}.png`);
+const outputs = [
+  ['icons/icon-180.png', 180],
+  ['icons/icon-192.png', 192],
+  ['icons/icon-512.png', 512],
+  ['ios/GameClock/Assets.xcassets/AppIcon.appiconset/icon-1024.png', 1024],
+];
+for (const [file, size] of outputs) {
+  mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+  writeFileSync(file, render(size));
+  console.log(file);
 }

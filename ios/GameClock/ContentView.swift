@@ -1,0 +1,93 @@
+import SwiftUI
+import UIKit
+
+enum SettingsKey {
+    static let color = "digitColor"
+    static let sound = "sound"
+    static let volume = "volume"
+    static let durationMs = "durationMs"
+}
+
+struct ContentView: View {
+    @State private var model = ClockViewModel(
+        durationMs: UserDefaults.standard.object(forKey: SettingsKey.durationMs) as? Double ?? 12 * 60_000
+    )
+    @State private var showSettings = false
+
+    @AppStorage(SettingsKey.color) private var colorHex = "#ff2a1f"
+    @AppStorage(SettingsKey.sound) private var soundID = "buzzer"
+    @AppStorage(SettingsKey.volume) private var volume = 0.9
+
+    private var digitOpacity: Double {
+        if model.flashDim { return 0.08 }
+        return model.isPaused ? 0.85 : 1
+    }
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Color.black.ignoresSafeArea()
+
+            SevenSegmentView(text: model.display, tenthsMode: model.tenthsMode, color: Color(hex: colorHex))
+                .opacity(digitOpacity)
+                .shadow(color: Color(hex: colorHex).opacity(0.5), radius: 6)
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                // A tap toggles; holding 1 s resets. A tap never resets.
+                .onTapGesture { model.toggle() }
+                .onLongPressGesture(minimumDuration: 1.0) { model.reset() }
+
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 22))
+                    .foregroundStyle(.white)
+                    .frame(width: 48, height: 48)
+                    .contentShape(Rectangle())
+            }
+            .opacity(model.isRunning ? 0.06 : 0.35) // still tappable while nearly invisible
+            .animation(.easeInOut(duration: 0.6), value: model.isRunning)
+            .padding(8)
+            .accessibilityLabel("Settings")
+        }
+        .statusBarHidden(true)
+        .persistentSystemOverlays(.hidden)
+        .sheet(isPresented: $showSettings) {
+            SettingsView(model: model)
+        }
+        .onAppear {
+            model.soundID = soundID
+            AudioEngine.shared.volume = Float(volume)
+        }
+        .onChange(of: soundID) { _, newValue in model.soundID = newValue }
+        .onChange(of: volume) { _, newValue in AudioEngine.shared.volume = Float(newValue) }
+        .onChange(of: model.isRunning) { _, running in
+            // Keep the screen awake only while the clock runs.
+            UIApplication.shared.isIdleTimerDisabled = running
+            if running { showSettings = false }
+        }
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        let v = UInt64(s, radix: 16) ?? 0xff2a1f
+        self.init(red: Double((v >> 16) & 0xff) / 255,
+                  green: Double((v >> 8) & 0xff) / 255,
+                  blue: Double(v & 0xff) / 255)
+    }
+
+    var hexString: String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a)
+        func byte(_ c: CGFloat) -> Int { Int((min(1, max(0, c)) * 255).rounded()) }
+        return String(format: "#%02x%02x%02x", byte(r), byte(g), byte(b))
+    }
+}
+
+#Preview {
+    ContentView()
+}
