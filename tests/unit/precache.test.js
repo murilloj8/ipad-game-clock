@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { SOUNDS } from '../../js/audio.js';
 import { validate, DEFAULTS } from '../../js/settings.js';
 
@@ -8,12 +8,13 @@ const list = JSON.parse(sw.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1].replace(
 
 describe('service worker precache', () => {
   it('lists every app file, icon and sound', () => {
-    const dirs = ['js', 'css', 'icons', 'sounds'];
-    for (const d of dirs) {
-      for (const f of readdirSync(new URL(`../../${d}/`, import.meta.url))) {
-        if (f.startsWith('.')) continue;
-        expect(list, `${d}/${f}`).toContain(`${d}/${f}`);
-      }
+    const walk = (d) => readdirSync(new URL(`../../${d}/`, import.meta.url)).flatMap((f) => {
+      if (f.startsWith('.')) return [];
+      const path = `${d}/${f}`;
+      return statSync(new URL(`../../${path}`, import.meta.url)).isDirectory() ? walk(path) : [path];
+    });
+    for (const d of ['js', 'css', 'icons', 'sounds']) {
+      for (const path of walk(d)) expect(list, path).toContain(path);
     }
     for (const f of ['./', 'index.html', 'manifest.webmanifest']) expect(list).toContain(f);
   });
@@ -35,10 +36,26 @@ describe('settings validation', () => {
     expect(validate({ color: 'red', volume: 7, durationMs: -1, sound: 3 })).toEqual(DEFAULTS);
   });
   it('keeps valid values', () => {
-    const v = validate({ color: '#00FF00', volume: 0.5, durationMs: 480000, sound: 'goat' }, ['buzzer', 'goat']);
-    expect(v).toEqual({ color: '#00ff00', volume: 0.5, durationMs: 480000, sound: 'goat' });
+    const v = validate({
+      color: '#00FF00', volume: 0.5, durationMs: 480000, sound: 'goat',
+      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, ambienceOnlyRunning: true,
+    }, ['buzzer', 'goat']);
+    expect(v).toEqual({
+      color: '#00ff00', volume: 0.5, durationMs: 480000, sound: 'goat',
+      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, ambienceOnlyRunning: true,
+    });
   });
   it('rejects unknown sounds', () => {
     expect(validate({ sound: 'kazoo' }, ['buzzer']).sound).toBe('buzzer');
+  });
+});
+
+describe('ambience settings', () => {
+  it('defaults to off, excited crowd, 50 %', () => {
+    expect(DEFAULTS).toMatchObject({ ambienceOn: false, ambience: 'excited', ambienceVolume: 0.5, ambienceOnlyRunning: false });
+  });
+  it('rejects bad ambience values', () => {
+    const v = validate({ ambienceOn: 'yes', ambience: 'riot', ambienceVolume: 2, ambienceOnlyRunning: 1 });
+    expect(v).toMatchObject({ ambienceOn: false, ambience: 'excited', ambienceVolume: 0.5, ambienceOnlyRunning: false });
   });
 });

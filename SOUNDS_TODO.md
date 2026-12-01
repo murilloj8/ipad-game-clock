@@ -3,6 +3,16 @@
 **No synthesized stand-ins are currently in use.** All 11 sounds are real CC0 recordings (see CREDITS.md).
 The synthesized versions in `js/audio.js` only play if a file fails to load.
 
+**Crowd ambience:** one item is a synthesized stand-in, the **“D-Fence” chant**
+(`sounds/ambience/defense-chant.m4a`, made by `scripts/make-chant.mjs` from macOS voices). For a more
+realistic chant:
+- Record it yourself at a game or practice (iPhone Voice Memos is fine), with a few people chanting
+  "De-fense!" with two claps. Export about 10–15 s, then convert to mono AAC, for example
+  `afconvert -f m4af -d aac -b 64000 -c 1 in.m4a sounds/ambience/defense-chant.m4a`. Keep the
+  same file name.
+- Or search https://freesound.org/search/?q=defense+chant and https://pixabay.com/sound-effects/search/defense%20chant/
+  and check the license (CC0 or Pixabay license).
+
 Things you may still want to do:
 
 1. **Listen to each sound on the iPad** (settings panel → ▶). I picked the sounds by title, length and

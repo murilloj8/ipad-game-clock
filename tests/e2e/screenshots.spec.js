@@ -20,6 +20,13 @@ test('capture idle, running, panel, expired and portrait', async ({ page }) => {
 
   await openPanel(page);
   await page.screenshot({ path: out('3-settings-panel') });
+  await page.locator('#amb-on').check();
+  await page.locator('#amb-list label', { hasText: 'D-Fence' }).click();
+  await page.locator('#amb-on').scrollIntoViewIfNeeded();
+  await page.locator('#panel').evaluate((el) => { el.scrollTop = document.getElementById('amb-on').closest('label').offsetTop - 60; });
+  await page.screenshot({ path: out('3b-crowd-ambience') });
+  await page.locator('#amb-on').uncheck();
+  await page.locator('#panel').evaluate((el) => { el.scrollTop = 0; });
 
   await setCustom(page, 0, 1);
   await closePanel(page);

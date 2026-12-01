@@ -17,6 +17,11 @@ there's an optional native SwiftUI version in [`ios/`](ios/README.md).
 - Buzzer plays once at 0.0 and the digits flash. If a sound file can't load, a synthesized buzzer plays
   instead
 - Accurate timing: remaining = end time − `performance.now()`, so pausing never loses or gains time
+- **Crowd ambience** to simulate game pressure, with an on/off switch and its own volume: *Excited
+  crowd*, *Bored crowd*, *“D-Fence” chant* (opposing fans chanting De-fense! with claps) and
+  *Aggressive crowd* (booing, yelling). Each is a looping crowd bed plus randomly timed cheers, boos,
+  whistles and sneaker squeaks, so it doesn't sound like a loop. It can play continuously or only while
+  the clock runs, and it ducks when the buzzer sounds
 - Keeps the screen awake while running and works fully offline after the first visit
 - Settings are saved on the device
 
@@ -48,10 +53,12 @@ npm run icons             # regenerate icons/
 | `js/timer.js` | Pure countdown logic (no DOM) |
 | `js/segments.js` | Seven-segment SVG renderer |
 | `js/audio.js` | Web Audio playback, sound list, synthesized fallbacks |
+| `js/ambience.js` | Crowd ambience scenarios, looping beds + randomly scheduled events |
 | `js/settings.js` | localStorage settings with validation |
 | `js/app.js` | UI wiring, gestures, wake lock, service worker registration |
 | `service-worker.js` | Offline cache (versioned per deploy) |
-| `sounds/` | 11 CC0 sounds, see [CREDITS.md](CREDITS.md) |
+| `sounds/` | 11 CC0 buzzer sounds, see [CREDITS.md](CREDITS.md) |
+| `sounds/ambience/` | Crowd beds, one-shots and the D-Fence chant (`scripts/make-chant.mjs`) |
 
 Pushing to `main` runs the unit and WebKit tests, then deploys to GitHub Pages (only if the tests pass).
 

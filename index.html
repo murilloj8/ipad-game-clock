@@ -47,15 +47,30 @@
       <button id="set" class="btn" type="submit">Set</button>
     </form>
 
+    <h3>Crowd ambience</h3>
+    <label class="switch-row">
+      <span>Play crowd noise</span>
+      <input id="amb-on" type="checkbox" role="switch">
+    </label>
+    <ul class="sounds ambience" id="amb-list"></ul>
+    <div class="row volume">
+      <input id="amb-volume" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Crowd volume">
+      <output id="amb-volume-out">50%</output>
+    </div>
+    <label class="check-row">
+      <input id="amb-running" type="checkbox">
+      <span>Only while the clock is running</span>
+    </label>
+
     <h3>Digit color</h3>
     <div class="row swatches" id="swatches"></div>
 
     <h3>Buzzer</h3>
     <ul class="sounds" id="sounds"></ul>
 
-    <h3>Volume</h3>
+    <h3>Buzzer volume</h3>
     <div class="row volume">
-      <input id="volume" type="range" min="0" max="1" step="0.05" value="0.9" aria-label="Volume">
+      <input id="volume" type="range" min="0" max="1" step="0.05" value="0.9" aria-label="Buzzer volume">
       <output id="volume-out">90%</output>
     </div>
 

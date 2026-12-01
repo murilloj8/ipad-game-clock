@@ -1,4 +1,5 @@
 // Persistent settings (localStorage) with validation and safe defaults.
+import { AMBIENCE_IDS } from './ambience.js';
 
 export const STORAGE_KEY = 'gameclock.settings.v1';
 export const TIP_KEY = 'gameclock.autolockTipShown';
@@ -19,6 +20,10 @@ export const DEFAULTS = Object.freeze({
   sound: 'buzzer',
   volume: 0.9,
   durationMs: 12 * 60_000,
+  ambienceOn: false,
+  ambience: 'excited',
+  ambienceVolume: 0.5,
+  ambienceOnlyRunning: false,
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -36,6 +41,12 @@ export function validate(raw, soundIds = null) {
   if (Number.isFinite(raw.durationMs) && raw.durationMs > 0 && raw.durationMs <= (99 * 60 + 59) * 1000) {
     s.durationMs = Math.round(raw.durationMs);
   }
+  if (typeof raw.ambienceOn === 'boolean') s.ambienceOn = raw.ambienceOn;
+  if (typeof raw.ambience === 'string' && AMBIENCE_IDS.includes(raw.ambience)) s.ambience = raw.ambience;
+  if (typeof raw.ambienceVolume === 'number' && raw.ambienceVolume >= 0 && raw.ambienceVolume <= 1) {
+    s.ambienceVolume = raw.ambienceVolume;
+  }
+  if (typeof raw.ambienceOnlyRunning === 'boolean') s.ambienceOnlyRunning = raw.ambienceOnlyRunning;
   return s;
 }
 

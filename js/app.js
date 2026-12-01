@@ -1,6 +1,7 @@
 import { GameTimer, formatTime, isTenthsMode } from './timer.js';
 import { createDisplay } from './segments.js';
 import { AudioEngine, SOUNDS, SOUND_IDS } from './audio.js';
+import { AmbienceEngine, AMBIENCE_SCENARIOS } from './ambience.js';
 import {
   loadSettings, saveSettings, COLOR_PRESETS, TIME_PRESETS_MIN, getFlag, setFlag, TIP_KEY,
 } from './settings.js';
@@ -15,11 +16,22 @@ const els = {
   close: $('close'), startstop: $('startstop'), reset: $('reset'), presets: $('presets'),
   custom: $('custom'), min: $('min'), sec: $('sec'), swatches: $('swatches'), sounds: $('sounds'),
   volume: $('volume'), volumeOut: $('volume-out'), tip: $('tip'), tipOk: $('tip-ok'),
+  ambOn: $('amb-on'), ambList: $('amb-list'), ambVolume: $('amb-volume'), ambVolumeOut: $('amb-volume-out'),
+  ambRunning: $('amb-running'),
 };
 
 const settings = loadSettings(SOUND_IDS);
 const audio = new AudioEngine(SOUNDS);
 audio.setVolume(settings.volume);
+const ambience = new AmbienceEngine(() => audio.ctx);
+ambience.setScenario(settings.ambience);
+ambience.setVolume(settings.ambienceVolume);
+
+/** Audio may only start after a user gesture, so call this from gestures and state changes. */
+function unlockAudio() {
+  audio.unlock();
+  syncAmbience();
+}
 
 const timer = new GameTimer({ durationMs: settings.durationMs, onExpire: buzz });
 
@@ -70,12 +82,13 @@ function updateState() {
     els.startstop.classList.toggle('stop', timer.running);
     els.startstop.disabled = !timer.running && timer.getRemaining() <= 0;
     syncWakeLock();
+    syncAmbience();
   }
 }
 
 // ---------------------------------------------------------------- actions
 function start() {
-  audio.unlock();
+  unlockAudio();
   if (!timer.start()) return;
   closePanel();
   startLoop();
@@ -107,6 +120,7 @@ function setDuration(ms) {
 function buzz() {
   clearTimeout(backupTimeout);
   audio.play(settings.sound);
+  ambience.duck();
   els.clock.classList.remove('flash');
   void els.clock.offsetWidth; // restart the animation
   els.clock.classList.add('flash');
@@ -119,7 +133,7 @@ els.clock.addEventListener('animationend', () => els.clock.classList.remove('fla
 let press = null;
 els.face.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary) return;
-  audio.unlock();
+  unlockAudio();
   const p = { x: e.clientX, y: e.clientY, id: e.pointerId, long: false, timer: 0 };
   p.timer = setTimeout(() => {
     p.long = true;
@@ -150,7 +164,7 @@ document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: fals
 
 // ---------------------------------------------------------------- panel
 function openPanel() {
-  audio.unlock();
+  unlockAudio();
   syncTimeInputs();
   els.panel.hidden = false;
   els.backdrop.hidden = false;
@@ -243,7 +257,7 @@ for (const s of SOUNDS) {
     saveSettings(settings);
   });
   li.querySelector('.play').addEventListener('click', () => {
-    audio.unlock();
+    unlockAudio();
     audio.play(s.id);
   });
   els.sounds.appendChild(li);
@@ -259,6 +273,53 @@ els.volume.addEventListener('input', () => {
   showVolume();
 });
 els.volume.addEventListener('change', () => saveSettings(settings));
+
+// crowd ambience
+function syncAmbience() {
+  const want = settings.ambienceOn && !!audio.ctx && (!settings.ambienceOnlyRunning || timer.running);
+  if (want) ambience.start(); else ambience.stop();
+  els.ambList.classList.toggle('off', !settings.ambienceOn);
+  for (const li of els.ambList.children) {
+    li.querySelector('.amb-live').hidden = !(ambience.playing && li.dataset.id === ambience.scenarioId);
+  }
+}
+els.ambOn.checked = settings.ambienceOn;
+els.ambOn.addEventListener('change', () => {
+  settings.ambienceOn = els.ambOn.checked;
+  saveSettings(settings);
+  unlockAudio();
+});
+for (const sc of AMBIENCE_SCENARIOS) {
+  const li = document.createElement('li');
+  li.dataset.id = sc.id;
+  li.innerHTML = `<label><input type="radio" name="ambience" value="${sc.id}">`
+    + `<span><span class="amb-name">${sc.name}</span><span class="amb-live" hidden></span>`
+    + `<span class="desc">${sc.description}</span></span></label>`;
+  const radio = li.querySelector('input');
+  radio.checked = sc.id === settings.ambience;
+  radio.addEventListener('change', () => {
+    settings.ambience = sc.id;
+    saveSettings(settings);
+    ambience.setScenario(sc.id);
+    unlockAudio();
+  });
+  els.ambList.appendChild(li);
+}
+function showAmbVolume() { els.ambVolumeOut.textContent = `${Math.round(settings.ambienceVolume * 100)}%`; }
+els.ambVolume.value = settings.ambienceVolume;
+showAmbVolume();
+els.ambVolume.addEventListener('input', () => {
+  settings.ambienceVolume = Number(els.ambVolume.value);
+  ambience.setVolume(settings.ambienceVolume);
+  showAmbVolume();
+});
+els.ambVolume.addEventListener('change', () => saveSettings(settings));
+els.ambRunning.checked = settings.ambienceOnlyRunning;
+els.ambRunning.addEventListener('change', () => {
+  settings.ambienceOnlyRunning = els.ambRunning.checked;
+  saveSettings(settings);
+  unlockAudio();
+});
 
 // ---------------------------------------------------------------- wake lock
 let wakeLock = null;
@@ -302,4 +363,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // Handy for debugging and for the end-to-end tests.
-window.gameClock = { timer, audio, settings, render };
+window.gameClock = { timer, audio, ambience, settings, render };

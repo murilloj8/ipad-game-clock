@@ -92,3 +92,29 @@ Judgment calls made while building this, so you can review them. ⚠️ marks th
   `caffeinate -d -u -i npm run test:e2e`. Use `caffeinate` if you run the tests unattended.
 - `BASE_URL=https://murilloj8.github.io/ipad-game-clock/ npm run test:e2e` runs the suite against the
   deployed site (no local server).
+
+## Crowd ambience
+
+- **Off by default**, so nobody is surprised by crowd noise. When it's turned on, the setting is saved,
+  but audio starts only at the first tap after launch, because browsers block sound until the user
+  interacts.
+- **Plays continuously by default** (crowds don't go quiet at timeouts). "Only while the clock is running"
+  is an option.
+- **Separate volume** from the buzzer. The crowd ducks to 30 % for 2.5 s when the buzzer sounds, so the
+  buzzer is always heard.
+- **Bed + random events instead of long recordings.** Each scenario is a 24 s seamless loop plus 2–4
+  event tracks (cheers, boos, sneakers, chant) at random gaps with slight pitch and volume variation.
+  The whole feature adds 1.3 MB instead of several MB of long recordings, and it doesn't audibly repeat.
+- **All ambience files are precached** for offline gyms, which takes the total offline download to about
+  1.7 MB.
+- ⚠️ **The D-Fence chant is synthesized** from 9 macOS voices pitched up toward kids' voices
+  (`scripts/make-chant.mjs`), because there's no CC0 recording of a youth "De-fense!" chant. It's
+  rhythmically right, but it will sound somewhat robotic. A real recording is easy to drop in (see
+  SOUNDS_TODO.md).
+- **"Aggressive" means a loud, hostile youth-gym crowd** (booing, yelling at the refs, whistles), with no
+  profanity. The angry crowd and shouting beds were not checked for words, because I couldn't listen to
+  them. Check them on the iPad.
+- **Fallback:** if a crowd bed can't load, a synthesized murmur (filtered noise) plays instead. A missing
+  one-shot is simply skipped.
+- **iOS:** same scenarios and files (`AmbienceEngine.swift`, AVAudioPlayer loops plus Dispatch-scheduled
+  one-shots). It typechecks with `swiftc` but hasn't been run, and it has no synthesized fallback.
