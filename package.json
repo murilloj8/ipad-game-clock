@@ -1,0 +1,19 @@
+{
+  "name": "ipad-game-clock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-screen basketball game clock for iPad (PWA)",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test --project=webkit-ipad",
+    "screenshots": "playwright test --project=screenshots",
+    "icons": "node scripts/make-icons.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "vitest": "^5.1.2"
+  }
+}
