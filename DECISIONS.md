@@ -71,5 +71,14 @@ Judgment calls made while building this, so you can review them. ⚠️ marks th
 
 ## iOS
 
-- See `ios/README.md`. Full Xcode isn't installed on this Mac (only the Command Line Tools), so the
-  SwiftUI project **has not been compiled or tested**.
+- ⚠️ Full Xcode isn't installed on this Mac (only the Command Line Tools), so the **SwiftUI app target
+  has not been compiled or run**. `TimerModel.swift` and its XCTest file were compiled with the
+  command-line `swiftc` and passed (15 tests, 49 assertions) using a small assertion shim, because the
+  Command Line Tools don't include XCTest.
+- The Xcode project uses Xcode 16's folder-synced groups, so new `.swift` files are picked up
+  automatically. The repo's `sounds/` folder is bundled as a folder reference, so both apps share the
+  same files.
+- Swift 5 language mode, to avoid Swift 6 strict-concurrency errors in a project nobody could compile here.
+- The bundle ID `com.example.gameclock` is a placeholder. Change it when signing (see `ios/README.md`).
+- The iOS fallback is a single synthesized arena buzzer, not 11 synthesized variants. It only plays if a
+  bundled file is missing.
