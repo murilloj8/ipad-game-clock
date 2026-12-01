@@ -82,3 +82,13 @@ Judgment calls made while building this, so you can review them. ⚠️ marks th
 - The bundle ID `com.example.gameclock` is a placeholder. Change it when signing (see `ios/README.md`).
 - The iOS fallback is a single synthesized arena buzzer, not 11 synthesized variants. It only plays if a
   bundled file is missing.
+
+## Local E2E runs on an idle Mac ⚠️
+
+- When the Mac is idle (`UserIsActive 0`, display asleep or locked), macOS throttles headless WebKit's
+  rendering and hit-testing. Synthetic taps then land on `<html>` instead of the clock, and most E2E
+  tests time out. This is an environment problem, not an app bug: the same suite passes 40/40 when the
+  Mac is in use, on GitHub's Linux runners, and against the live site when run as
+  `caffeinate -d -u -i npm run test:e2e`. Use `caffeinate` if you run the tests unattended.
+- `BASE_URL=https://murilloj8.github.io/ipad-game-clock/ npm run test:e2e` runs the suite against the
+  deployed site (no local server).

@@ -1,11 +1,15 @@
 import { defineConfig } from '@playwright/test';
 
+// BASE_URL lets the suite run against a deployed site, e.g.
+// BASE_URL=https://murilloj8.github.io/ipad-game-clock/ npm run test:e2e
+const baseURL = process.env.BASE_URL ?? 'http://127.0.0.1:4173/';
+
 const ipad = {
   browserName: 'webkit',
   viewport: { width: 1180, height: 820 }, // iPad Air / iPad 10th gen, landscape
   deviceScaleFactor: 2,
   hasTouch: true,
-  baseURL: 'http://127.0.0.1:4173/',
+  baseURL,
 };
 
 export default defineConfig({
@@ -18,7 +22,7 @@ export default defineConfig({
     { name: 'webkit-ipad', use: ipad, testIgnore: /screenshots\.spec/ },
     { name: 'screenshots', use: ipad, testMatch: /screenshots\.spec/ },
   ],
-  webServer: {
+  webServer: process.env.BASE_URL ? undefined : {
     command: 'node scripts/serve.mjs 4173',
     url: 'http://127.0.0.1:4173/',
     reuseExistingServer: !process.env.CI,

@@ -39,6 +39,7 @@ npm start                 # http://127.0.0.1:4173/
 npm test                  # Vitest unit tests (timer, precache, settings)
 npm run test:e2e          # Playwright WebKit, iPad landscape 1180×820
 npm run screenshots       # refresh docs/screenshots/
+BASE_URL=https://murilloj8.github.io/ipad-game-clock/ npm run test:e2e   # test the live site
 npm run icons             # regenerate icons/
 ```
 

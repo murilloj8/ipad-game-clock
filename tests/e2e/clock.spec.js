@@ -126,6 +126,6 @@ test('service worker registers and caches the app', async ({ page }) => {
     return { scope: reg.scope, active: !!reg.active, keys: await caches.keys() };
   });
   expect(result.active).toBe(true);
-  expect(result.scope).toBe('http://127.0.0.1:4173/');
+  expect(result.scope).toBe(new URL('./', page.url()).href);
   expect(result.keys[0]).toMatch(/^gameclock-/);
 });
