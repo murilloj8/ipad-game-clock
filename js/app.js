@@ -1,0 +1,305 @@
+import { GameTimer, formatTime, isTenthsMode } from './timer.js';
+import { createDisplay } from './segments.js';
+import { AudioEngine, SOUNDS, SOUND_IDS } from './audio.js';
+import {
+  loadSettings, saveSettings, COLOR_PRESETS, TIME_PRESETS_MIN, getFlag, setFlag, TIP_KEY,
+} from './settings.js';
+
+const LONG_PRESS_MS = 1000;
+const MOVE_TOLERANCE_PX = 24;
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  body: document.body,
+  face: $('face'), clock: $('clock'), gear: $('gear'), panel: $('panel'), backdrop: $('backdrop'),
+  close: $('close'), startstop: $('startstop'), reset: $('reset'), presets: $('presets'),
+  custom: $('custom'), min: $('min'), sec: $('sec'), swatches: $('swatches'), sounds: $('sounds'),
+  volume: $('volume'), volumeOut: $('volume-out'), tip: $('tip'), tipOk: $('tip-ok'),
+};
+
+const settings = loadSettings(SOUND_IDS);
+const audio = new AudioEngine(SOUNDS);
+audio.setVolume(settings.volume);
+
+const timer = new GameTimer({ durationMs: settings.durationMs, onExpire: buzz });
+
+// ---------------------------------------------------------------- display
+const displays = { long: createDisplay('88:88'), short: createDisplay('88.8') };
+let activeLayout = null;
+let lastText = null;
+
+function render() {
+  const ms = timer.getRemaining();
+  const text = formatTime(ms);
+  const layout = isTenthsMode(ms) ? 'short' : 'long';
+  if (layout !== activeLayout) {
+    els.clock.replaceChildren(displays[layout].svg);
+    activeLayout = layout;
+    lastText = null;
+  }
+  if (text !== lastText) {
+    displays[layout].set(text);
+    els.clock.dataset.display = text;
+    els.clock.setAttribute('aria-label', text);
+    lastText = text;
+  }
+  updateState();
+}
+
+let rafId = 0;
+let backupTimeout = 0;
+function loop() {
+  render();
+  rafId = timer.running ? requestAnimationFrame(loop) : 0;
+}
+function startLoop() {
+  if (!rafId) rafId = requestAnimationFrame(loop);
+  // rAF pauses in background tabs; a timeout makes sure expiry still happens.
+  clearTimeout(backupTimeout);
+  const wait = timer.msUntilExpiry();
+  if (Number.isFinite(wait)) backupTimeout = setTimeout(render, wait + 5);
+}
+
+function updateState() {
+  const state = timer.running ? 'running'
+    : timer.expired ? 'expired'
+    : timer.getRemaining() < timer.durationMs ? 'paused' : 'idle';
+  if (els.body.dataset.state !== state) {
+    els.body.dataset.state = state;
+    els.startstop.textContent = timer.running ? 'Stop' : 'Start';
+    els.startstop.classList.toggle('stop', timer.running);
+    els.startstop.disabled = !timer.running && timer.getRemaining() <= 0;
+    syncWakeLock();
+  }
+}
+
+// ---------------------------------------------------------------- actions
+function start() {
+  audio.unlock();
+  if (!timer.start()) return;
+  closePanel();
+  startLoop();
+  render();
+  maybeShowTip();
+}
+function stop() {
+  timer.stop();
+  clearTimeout(backupTimeout);
+  render();
+}
+function toggle() { timer.running ? stop() : start(); }
+function reset() {
+  timer.reset();
+  clearTimeout(backupTimeout);
+  els.clock.classList.remove('flash');
+  render();
+}
+function setDuration(ms) {
+  timer.setDuration(ms);
+  settings.durationMs = timer.durationMs;
+  saveSettings(settings);
+  clearTimeout(backupTimeout);
+  els.clock.classList.remove('flash');
+  syncTimeInputs();
+  render();
+}
+
+function buzz() {
+  clearTimeout(backupTimeout);
+  audio.play(settings.sound);
+  els.clock.classList.remove('flash');
+  void els.clock.offsetWidth; // restart the animation
+  els.clock.classList.add('flash');
+}
+els.clock.addEventListener('animationend', () => els.clock.classList.remove('flash'));
+
+// ---------------------------------------------------------------- face gestures
+// Tap (release without moving) toggles start/stop. Holding 1 s resets.
+// A short tap can never reset; a long-press never toggles.
+let press = null;
+els.face.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary) return;
+  audio.unlock();
+  const p = { x: e.clientX, y: e.clientY, id: e.pointerId, long: false, timer: 0 };
+  p.timer = setTimeout(() => {
+    p.long = true;
+    reset();
+    els.clock.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: 250 });
+  }, LONG_PRESS_MS);
+  press = p;
+  try { els.face.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+});
+els.face.addEventListener('pointermove', (e) => {
+  if (!press || e.pointerId !== press.id) return;
+  if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > MOVE_TOLERANCE_PX) cancelPress();
+});
+els.face.addEventListener('pointerup', (e) => {
+  if (!press || e.pointerId !== press.id) return;
+  const p = press;
+  cancelPress();
+  if (!p.long) toggle();
+});
+els.face.addEventListener('pointercancel', cancelPress);
+function cancelPress() {
+  if (press) clearTimeout(press.timer);
+  press = null;
+}
+els.face.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
+
+// ---------------------------------------------------------------- panel
+function openPanel() {
+  audio.unlock();
+  syncTimeInputs();
+  els.panel.hidden = false;
+  els.backdrop.hidden = false;
+  els.gear.setAttribute('aria-expanded', 'true');
+}
+function closePanel() {
+  els.panel.hidden = true;
+  els.backdrop.hidden = true;
+  els.gear.setAttribute('aria-expanded', 'false');
+}
+els.gear.addEventListener('click', () => (els.panel.hidden ? openPanel() : closePanel()));
+els.close.addEventListener('click', closePanel);
+els.backdrop.addEventListener('pointerdown', (e) => { e.preventDefault(); closePanel(); });
+els.startstop.addEventListener('click', toggle);
+els.reset.addEventListener('click', reset);
+
+function syncTimeInputs() {
+  const total = Math.round(timer.durationMs / 1000);
+  els.min.value = Math.floor(total / 60);
+  els.sec.value = total % 60;
+  for (const b of els.presets.children) {
+    b.classList.toggle('active', Number(b.dataset.min) * 60_000 === timer.durationMs);
+  }
+}
+
+for (const m of TIME_PRESETS_MIN) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'btn';
+  b.dataset.min = m;
+  b.textContent = `${m} min`;
+  b.addEventListener('click', () => setDuration(m * 60_000));
+  els.presets.appendChild(b);
+}
+
+els.custom.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const m = Math.min(99, Math.max(0, Math.floor(Number(els.min.value) || 0)));
+  const s = Math.min(59, Math.max(0, Math.floor(Number(els.sec.value) || 0)));
+  if (m === 0 && s === 0) { syncTimeInputs(); return; }
+  setDuration((m * 60 + s) * 1000);
+  els.min.blur(); els.sec.blur();
+});
+
+// colors
+function applyColor(c) {
+  document.documentElement.style.setProperty('--digit', c);
+  for (const sw of els.swatches.querySelectorAll('.swatch')) {
+    sw.classList.toggle('active', sw.dataset.color === c);
+  }
+  customColor.value = c;
+}
+for (const { name, value } of COLOR_PRESETS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'swatch';
+  b.style.background = value;
+  b.dataset.color = value;
+  b.title = name;
+  b.setAttribute('aria-label', name);
+  b.addEventListener('click', () => setColor(value));
+  els.swatches.appendChild(b);
+}
+const customWrap = document.createElement('label');
+customWrap.className = 'swatch swatch-custom';
+customWrap.title = 'Custom color';
+const customColor = document.createElement('input');
+customColor.type = 'color';
+customColor.id = 'custom-color';
+customColor.setAttribute('aria-label', 'Custom color');
+customColor.addEventListener('input', () => setColor(customColor.value.toLowerCase()));
+customWrap.appendChild(customColor);
+els.swatches.appendChild(customWrap);
+
+function setColor(c) {
+  settings.color = c;
+  saveSettings(settings);
+  applyColor(c);
+}
+
+// sounds
+for (const s of SOUNDS) {
+  const li = document.createElement('li');
+  li.innerHTML = `<label><input type="radio" name="sound" value="${s.id}"><span>${s.name}</span></label>`
+    + `<button type="button" class="play" aria-label="Preview ${s.name}">▶</button>`;
+  const radio = li.querySelector('input');
+  radio.checked = s.id === settings.sound;
+  radio.addEventListener('change', () => {
+    settings.sound = s.id;
+    saveSettings(settings);
+  });
+  li.querySelector('.play').addEventListener('click', () => {
+    audio.unlock();
+    audio.play(s.id);
+  });
+  els.sounds.appendChild(li);
+}
+
+// volume
+function showVolume() { els.volumeOut.textContent = `${Math.round(settings.volume * 100)}%`; }
+els.volume.value = settings.volume;
+showVolume();
+els.volume.addEventListener('input', () => {
+  settings.volume = Number(els.volume.value);
+  audio.setVolume(settings.volume);
+  showVolume();
+});
+els.volume.addEventListener('change', () => saveSettings(settings));
+
+// ---------------------------------------------------------------- wake lock
+let wakeLock = null;
+const wakeLockSupported = 'wakeLock' in navigator;
+async function syncWakeLock() {
+  if (!wakeLockSupported) return;
+  try {
+    if (timer.running && !wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!timer.running && wakeLock) {
+      const l = wakeLock; wakeLock = null;
+      await l.release();
+    }
+  } catch (err) {
+    wakeLock = null;
+    console.warn('Wake lock unavailable', err);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    render();
+    if (timer.running) startLoop();
+    syncWakeLock();
+  }
+});
+
+function maybeShowTip() {
+  if (wakeLockSupported || getFlag(TIP_KEY)) return;
+  els.tip.hidden = false;
+}
+els.tipOk.addEventListener('click', () => { setFlag(TIP_KEY); els.tip.hidden = true; });
+
+// ---------------------------------------------------------------- boot
+applyColor(settings.color);
+syncTimeInputs();
+render();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('service-worker.js').catch((err) => console.warn('SW registration failed', err));
+}
+
+// Handy for debugging and for the end-to-end tests.
+window.gameClock = { timer, audio, settings, render };

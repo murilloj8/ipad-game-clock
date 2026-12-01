@@ -1,0 +1,61 @@
+// Persistent settings (localStorage) with validation and safe defaults.
+
+export const STORAGE_KEY = 'gameclock.settings.v1';
+export const TIP_KEY = 'gameclock.autolockTipShown';
+
+export const COLOR_PRESETS = [
+  { name: 'Scoreboard red', value: '#ff2a1f' },
+  { name: 'Amber', value: '#ffb000' },
+  { name: 'LED green', value: '#2bff4a' },
+  { name: 'White', value: '#ffffff' },
+  { name: 'Cyan', value: '#19e6ff' },
+  { name: 'Yellow', value: '#ffe600' },
+];
+
+export const TIME_PRESETS_MIN = [8, 10, 12, 20];
+
+export const DEFAULTS = Object.freeze({
+  color: '#ff2a1f',
+  sound: 'buzzer',
+  volume: 0.9,
+  durationMs: 12 * 60_000,
+});
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function storage() {
+  try { return globalThis.localStorage ?? null; } catch { return null; }
+}
+
+export function validate(raw, soundIds = null) {
+  const s = { ...DEFAULTS };
+  if (!raw || typeof raw !== 'object') return s;
+  if (typeof raw.color === 'string' && HEX.test(raw.color)) s.color = raw.color.toLowerCase();
+  if (typeof raw.sound === 'string' && (!soundIds || soundIds.includes(raw.sound))) s.sound = raw.sound;
+  if (typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1) s.volume = raw.volume;
+  if (Number.isFinite(raw.durationMs) && raw.durationMs > 0 && raw.durationMs <= (99 * 60 + 59) * 1000) {
+    s.durationMs = Math.round(raw.durationMs);
+  }
+  return s;
+}
+
+export function loadSettings(soundIds) {
+  try {
+    const txt = storage()?.getItem(STORAGE_KEY);
+    return validate(txt ? JSON.parse(txt) : null, soundIds);
+  } catch {
+    return { ...DEFAULTS };
+  }
+}
+
+export function saveSettings(s) {
+  try { storage()?.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* private mode etc. */ }
+}
+
+export function getFlag(key) {
+  try { return storage()?.getItem(key) === '1'; } catch { return false; }
+}
+
+export function setFlag(key) {
+  try { storage()?.setItem(key, '1'); } catch { /* ignore */ }
+}
