@@ -3,7 +3,7 @@
 A full-screen basketball game clock for iPad. It works offline as an installable web app (PWA), and
 there's an optional native SwiftUI version in [`ios/`](ios/README.md).
 
-**Live app:** LIVE_URL
+**Live app:** https://murilloj8.github.io/ipad-game-clock/ · **Repo:** https://github.com/murilloj8/ipad-game-clock
 
 ![Idle clock](docs/screenshots/1-idle.png)
 
