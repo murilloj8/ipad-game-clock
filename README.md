@@ -1,0 +1,61 @@
+# iPad Game Clock
+
+A full-screen basketball game clock for iPad. It works offline as an installable web app (PWA), and
+there's an optional native SwiftUI version in [`ios/`](ios/README.md).
+
+**Live app:** LIVE_URL
+
+![Idle clock](docs/screenshots/1-idle.png)
+
+## Features
+
+- Pure black screen with huge seven-segment digits that fill the screen in landscape or portrait
+- `MM:SS`, switching to `SS.t` tenths in the final minute (59.9 … 0.0), up to 99:59
+- **Tap anywhere** to start/stop. **Hold 1 s** to reset (a single tap never resets)
+- Gear button (top-right) opens settings: custom time, 8/10/12/20 min presets, Start/Stop/Reset,
+  digit color (6 presets + custom), 11 buzzer sounds with preview, and volume
+- Buzzer plays once at 0.0 and the digits flash. If a sound file can't load, a synthesized buzzer plays
+  instead
+- Accurate timing: remaining = end time − `performance.now()`, so pausing never loses or gains time
+- Keeps the screen awake while running and works fully offline after the first visit
+- Settings are saved on the device
+
+## Install on iPad
+
+1. Open the live URL above in **Safari**.
+2. Tap **Share** (□↑).
+3. Tap **Add to Home Screen**, then launch *Game Clock* from the Home Screen.
+
+Open it once while online. After that it works without Wi-Fi.
+
+## Development
+
+No build step: it's plain HTML, CSS and ES modules.
+
+```bash
+npm ci
+npx playwright install webkit
+npm start                 # http://127.0.0.1:4173/
+npm test                  # Vitest unit tests (timer, precache, settings)
+npm run test:e2e          # Playwright WebKit, iPad landscape 1180×820
+npm run screenshots       # refresh docs/screenshots/
+npm run icons             # regenerate icons/
+```
+
+| Path | Purpose |
+|---|---|
+| `js/timer.js` | Pure countdown logic (no DOM) |
+| `js/segments.js` | Seven-segment SVG renderer |
+| `js/audio.js` | Web Audio playback, sound list, synthesized fallbacks |
+| `js/settings.js` | localStorage settings with validation |
+| `js/app.js` | UI wiring, gestures, wake lock, service worker registration |
+| `service-worker.js` | Offline cache (versioned per deploy) |
+| `sounds/` | 11 CC0 sounds, see [CREDITS.md](CREDITS.md) |
+
+Pushing to `main` runs the unit and WebKit tests, then deploys to GitHub Pages (only if the tests pass).
+
+See also [DECISIONS.md](DECISIONS.md) and [SOUNDS_TODO.md](SOUNDS_TODO.md).
+
+## License
+
+Code: MIT. Sounds: CC0 (see [CREDITS.md](CREDITS.md)).
