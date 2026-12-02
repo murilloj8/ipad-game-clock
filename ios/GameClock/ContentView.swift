@@ -42,23 +42,14 @@ struct ContentView: View {
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
+                // The gear is a child of the face, not a sibling button: the face's full-screen
+                // tap/long-press gestures otherwise took the gear's taps (tapping the gear
+                // started/stopped the clock and settings never opened). A child's gesture
+                // wins over its parent's.
+                .overlay(alignment: .topTrailing) { gear }
                 // A tap toggles; holding 1 s resets. A tap never resets.
                 .onTapGesture { model.toggle() }
                 .onLongPressGesture(minimumDuration: 1.0) { model.reset() }
-
-            Button {
-                showSettings = true
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 22))
-                    .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .contentShape(Rectangle())
-            }
-            .opacity(model.isRunning ? 0.06 : 0.35) // still tappable while nearly invisible
-            .animation(.easeInOut(duration: 0.6), value: model.isRunning)
-            .padding(8)
-            .accessibilityLabel("Settings")
         }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
@@ -88,6 +79,22 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { syncIdleTimer() }
         }
+    }
+
+    private var gear: some View {
+        Image(systemName: "gearshape.fill")
+            .font(.system(size: 22))
+            .foregroundStyle(.white)
+            .frame(width: 48, height: 48)
+            .opacity(model.isRunning ? 0.06 : 0.35) // still tappable while nearly invisible
+            .animation(.easeInOut(duration: 0.6), value: model.isRunning)
+            .contentShape(Rectangle())
+            .onTapGesture { showSettings = true }
+            .padding(8)
+            .accessibilityElement()
+            .accessibilityLabel("Settings")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { showSettings = true }
     }
 
     /// Keeps the display on while a game is in progress (running, or paused mid-game).

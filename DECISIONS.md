@@ -107,10 +107,13 @@ Auto-Lock → Never**. Low Power Mode can shorten Auto-Lock.
 
 ## iOS
 
-- ⚠️ The app and its test target **compile cleanly with Xcode 27.2** (iOS 27.2 SDK, simulator build,
-  no warnings), but it **hasn't been run**: no iOS simulator runtime is installed on this Mac. Earlier,
-  `TimerModel.swift` and its tests were compiled with the command-line `swiftc` and passed (15 tests,
-  49 assertions) using a small assertion shim.
+- The app **builds and runs** with Xcode 27.2 and passes its 15 unit tests on an iPad Air 11-inch (M4)
+  simulator (iOS 27.2). Checked by hand in the simulator: tap to start/pause, the settings sheet, Start
+  from settings, and crowd ambience playback. Keeping the screen on can't be checked in a simulator.
+- ⚠️ **Bug found in the simulator and fixed:** tapping the gear started or paused the clock instead of
+  opening settings. The full-screen face's tap and long-press gestures took the gear button's taps,
+  because the gear was a sibling view layered on top. The gear is now a child overlay of the face, so its
+  own tap gesture wins (`ContentView.swift`).
 - The Xcode project uses Xcode 16's folder-synced groups, so new `.swift` files are picked up
   automatically. The repo's `sounds/` folder is bundled as a folder reference, so both apps share the
   same files.
