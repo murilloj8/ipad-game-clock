@@ -33,49 +33,71 @@
       <button id="close" class="icon-btn" type="button" aria-label="Close settings">✕</button>
     </header>
 
-    <div class="row controls">
-      <button id="startstop" class="btn primary" type="button">Start</button>
-      <button id="reset" class="btn" type="button">Reset</button>
+    <div class="tabs" role="tablist" aria-label="Settings sections">
+      <button class="tab" role="tab" id="tab-game" aria-controls="pane-game" aria-selected="true" data-tab="game">Game</button>
+      <button class="tab" role="tab" id="tab-sound" aria-controls="pane-sound" aria-selected="false" data-tab="sound" tabindex="-1">Sound</button>
+      <button class="tab" role="tab" id="tab-display" aria-controls="pane-display" aria-selected="false" data-tab="display" tabindex="-1">Display</button>
     </div>
 
-    <h3>Time</h3>
-    <div class="row presets" id="presets"></div>
-    <form id="custom" class="row custom" autocomplete="off" novalidate>
-      <label>Min <input id="min" type="number" inputmode="numeric" min="0" max="99" step="1" value="12"></label>
-      <span class="sep">:</span>
-      <label>Sec <input id="sec" type="number" inputmode="numeric" min="0" max="59" step="1" value="0"></label>
-      <button id="set" class="btn" type="submit">Set</button>
-    </form>
+    <div class="pane" id="pane-game" role="tabpanel" aria-labelledby="tab-game">
+      <div class="row controls">
+        <button id="startstop" class="btn primary" type="button">Start</button>
+        <button id="reset" class="btn" type="button">Reset</button>
+      </div>
 
-    <h3>Crowd ambience</h3>
-    <label class="switch-row">
-      <span>Play crowd noise</span>
-      <input id="amb-on" type="checkbox" role="switch">
-    </label>
-    <ul class="sounds ambience" id="amb-list"></ul>
-    <div class="row volume">
-      <input id="amb-volume" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Crowd volume">
-      <output id="amb-volume-out">50%</output>
-    </div>
-    <label class="check-row">
-      <input id="amb-running" type="checkbox">
-      <span>Only while the clock is running</span>
-    </label>
-
-    <h3>Digit color</h3>
-    <div class="row swatches" id="swatches"></div>
-
-    <h3>Buzzer</h3>
-    <ul class="sounds" id="sounds"></ul>
-
-    <h3>Buzzer volume</h3>
-    <div class="row volume">
-      <input id="volume" type="range" min="0" max="1" step="0.05" value="0.9" aria-label="Buzzer volume">
-      <output id="volume-out">90%</output>
+      <h3>Period length</h3>
+      <fieldset id="time-controls" class="time-controls">
+        <div class="row presets" id="presets"></div>
+        <div class="row custom">
+          <span class="custom-label">Custom</span>
+          <label class="picker"><select id="min" aria-label="Minutes"></select><span>min</span></label>
+          <label class="picker"><select id="sec" aria-label="Seconds"></select><span>sec</span></label>
+        </div>
+      </fieldset>
+      <p id="time-lock" class="time-lock" hidden>Stop the clock to change the time.</p>
     </div>
 
-    <p class="hint">Tap the clock to start/stop · Hold 1 s to reset</p>
-    <p id="awake-status" class="awake-status" role="status"></p>
+    <div class="pane" id="pane-sound" role="tabpanel" aria-labelledby="tab-sound" hidden>
+      <h3>Buzzer</h3>
+      <div class="row buzzer">
+        <select id="sound" class="select" aria-label="Buzzer sound"></select>
+        <button id="sound-play" class="btn play-btn" type="button" aria-label="Preview buzzer">▶</button>
+      </div>
+      <div class="row volume">
+        <span class="vol-icon" aria-hidden="true">🔊</span>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="0.9" aria-label="Buzzer volume">
+        <output id="volume-out">90%</output>
+      </div>
+
+      <h3>Crowd noise</h3>
+      <label class="switch-row">
+        <span>Play crowd noise</span>
+        <input id="amb-on" type="checkbox" role="switch">
+      </label>
+      <div id="amb-group" class="amb-group">
+        <div class="row segmented" id="amb-list" role="radiogroup" aria-label="Crowd type"></div>
+        <p id="amb-desc" class="amb-desc"></p>
+        <div class="row volume">
+          <span class="vol-icon" aria-hidden="true">🔊</span>
+          <input id="amb-volume" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Crowd volume">
+          <output id="amb-volume-out">50%</output>
+        </div>
+        <label class="check-row">
+          <input id="amb-running" type="checkbox">
+          <span>Only while the clock is running</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-display" role="tabpanel" aria-labelledby="tab-display" hidden>
+      <h3>Digit color</h3>
+      <div class="row swatches" id="swatches"></div>
+    </div>
+
+    <footer class="panel-foot">
+      <p class="hint">Tap the clock to start/stop · Hold 1 s to reset</p>
+      <p id="awake-status" class="awake-status" role="status"></p>
+    </footer>
   </section>
 
   <div id="tip" class="tip" hidden role="status">

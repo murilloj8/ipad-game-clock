@@ -10,6 +10,7 @@ enum SettingsKey {
     static let ambience = "ambience"
     static let ambienceVolume = "ambienceVolume"
     static let ambienceOnlyRunning = "ambienceOnlyRunning"
+    static let lastCustomMs = "lastCustomMs"
 }
 
 struct ContentView: View {

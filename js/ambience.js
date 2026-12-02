@@ -12,6 +12,7 @@ const A = (name) => `sounds/ambience/${name}.m4a`;
 export const AMBIENCE_SCENARIOS = [
   {
     id: 'excited',
+    short: 'Excited',
     name: 'Excited crowd',
     description: 'Loud fans, cheers, whistles, applause',
     bed: { file: A('bed-excited'), gain: 0.85 },
@@ -24,6 +25,7 @@ export const AMBIENCE_SCENARIOS = [
   },
   {
     id: 'bored',
+    short: 'Bored',
     name: 'Bored crowd',
     description: 'Quiet chatter, squeaks, the odd clap',
     bed: { file: A('bed-bored'), gain: 0.55 },
@@ -34,6 +36,7 @@ export const AMBIENCE_SCENARIOS = [
   },
   {
     id: 'defense',
+    short: 'D-Fence',
     name: '“D-Fence” chant',
     description: 'Opposing fans chanting De-fense! with claps',
     bed: { file: A('bed-defense'), gain: 0.55 },
@@ -45,6 +48,7 @@ export const AMBIENCE_SCENARIOS = [
   },
   {
     id: 'aggressive',
+    short: 'Aggressive',
     name: 'Aggressive crowd',
     description: 'Booing, yelling at the refs, loud whistles',
     bed: { file: A('bed-aggressive'), gain: 0.85 },

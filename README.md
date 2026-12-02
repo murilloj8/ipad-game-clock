@@ -12,8 +12,11 @@ there's an optional native SwiftUI version in [`ios/`](ios/README.md).
 - Pure black screen with huge seven-segment digits that fill the screen in landscape or portrait
 - `MM:SS`, switching to `SS.t` tenths in the final minute (59.9 … 0.0), up to 99:59
 - **Tap anywhere** to start/stop. **Hold 1 s** to reset (a single tap never resets)
-- Gear button (top-right) opens settings: custom time, 8/10/12/20 min presets, Start/Stop/Reset,
-  digit color (6 presets + custom), 11 buzzer sounds with preview, and volume
+- Gear button (top-right) opens settings with three tabs:
+  - **Game**: Start/Stop/Reset, 8/10/12/20 min presets plus your last custom time, and minute/second
+    pickers that apply as soon as you choose (no Set button). The time is locked while the clock runs
+  - **Sound**: buzzer (11 sounds in one dropdown, with preview and volume) and crowd noise
+  - **Display**: digit color (6 presets + custom)
 - Buzzer plays once at 0.0 and the digits flash. If a sound file can't load, a synthesized buzzer plays
   instead
 - Accurate timing: remaining = end time − `performance.now()`, so pausing never loses or gains time

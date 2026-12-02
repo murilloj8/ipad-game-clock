@@ -10,11 +10,18 @@ export async function openPanel(page) {
   await expect(page.locator('#panel')).toBeVisible();
 }
 
-export async function setCustom(page, min, sec) {
+/** Open settings on a tab: 'game', 'sound' or 'display'. */
+export async function openTab(page, name) {
   await openPanel(page);
-  await page.locator('#min').fill(String(min));
-  await page.locator('#sec').fill(String(sec));
-  await page.locator('#set').click();
+  await page.locator(`#tab-${name}`).click();
+  await expect(page.locator(`#pane-${name}`)).toBeVisible();
+}
+
+/** Pick a custom period length with the minute/second pickers (they apply immediately). */
+export async function setCustom(page, min, sec) {
+  await openTab(page, 'game');
+  await page.locator('#min').selectOption(String(min));
+  await page.locator('#sec').selectOption(String(sec));
 }
 
 /** Tap the clock face (pointer down + up in the middle of the screen). */

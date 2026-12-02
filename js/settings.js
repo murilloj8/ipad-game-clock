@@ -14,6 +14,13 @@ export const COLOR_PRESETS = [
 ];
 
 export const TIME_PRESETS_MIN = [8, 10, 12, 20];
+const MAX_DURATION_MS = (99 * 60 + 59) * 1000;
+
+/** True for a whole-second duration that isn't one of the preset buttons. */
+export function isCustomDuration(ms) {
+  return Number.isInteger(ms) && ms >= 1000 && ms <= MAX_DURATION_MS && ms % 1000 === 0
+    && !TIME_PRESETS_MIN.some((m) => m * 60_000 === ms);
+}
 
 export const DEFAULTS = Object.freeze({
   color: '#ff2a1f',
@@ -24,6 +31,7 @@ export const DEFAULTS = Object.freeze({
   ambience: 'excited',
   ambienceVolume: 0.5,
   ambienceOnlyRunning: false,
+  lastCustomMs: null, // last custom period length, shown as an extra preset button
 });
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -38,7 +46,7 @@ export function validate(raw, soundIds = null) {
   if (typeof raw.color === 'string' && HEX.test(raw.color)) s.color = raw.color.toLowerCase();
   if (typeof raw.sound === 'string' && (!soundIds || soundIds.includes(raw.sound))) s.sound = raw.sound;
   if (typeof raw.volume === 'number' && raw.volume >= 0 && raw.volume <= 1) s.volume = raw.volume;
-  if (Number.isFinite(raw.durationMs) && raw.durationMs > 0 && raw.durationMs <= (99 * 60 + 59) * 1000) {
+  if (Number.isFinite(raw.durationMs) && raw.durationMs > 0 && raw.durationMs <= MAX_DURATION_MS) {
     s.durationMs = Math.round(raw.durationMs);
   }
   if (typeof raw.ambienceOn === 'boolean') s.ambienceOn = raw.ambienceOn;
@@ -47,6 +55,7 @@ export function validate(raw, soundIds = null) {
     s.ambienceVolume = raw.ambienceVolume;
   }
   if (typeof raw.ambienceOnlyRunning === 'boolean') s.ambienceOnlyRunning = raw.ambienceOnlyRunning;
+  if (isCustomDuration(raw.lastCustomMs)) s.lastCustomMs = raw.lastCustomMs;
   return s;
 }
 

@@ -1,6 +1,6 @@
 // Saves reference screenshots to docs/screenshots/. Run: npm run screenshots
 import { test, expect } from '@playwright/test';
-import { expectDisplay, expectState, openPanel, closePanel, setCustom, tapFace } from './helpers.js';
+import { expectDisplay, expectState, openPanel, openTab, closePanel, setCustom, tapFace } from './helpers.js';
 
 const out = (name) => `docs/screenshots/${name}.png`;
 
@@ -20,13 +20,11 @@ test('capture idle, running, panel, expired and portrait', async ({ page }) => {
 
   await openPanel(page);
   await page.screenshot({ path: out('3-settings-panel') });
+  await openTab(page, 'sound');
   await page.locator('#amb-on').check();
-  await page.locator('#amb-list label', { hasText: 'D-Fence' }).click();
-  await page.locator('#amb-on').scrollIntoViewIfNeeded();
-  await page.locator('#panel').evaluate((el) => { el.scrollTop = document.getElementById('amb-on').closest('label').offsetTop - 60; });
-  await page.screenshot({ path: out('3b-crowd-ambience') });
+  await page.locator('#amb-list button', { hasText: 'D-Fence' }).click();
+  await page.screenshot({ path: out('3b-sound-tab') });
   await page.locator('#amb-on').uncheck();
-  await page.locator('#panel').evaluate((el) => { el.scrollTop = 0; });
 
   await setCustom(page, 0, 1);
   await closePanel(page);
