@@ -107,10 +107,10 @@ Auto-Lock → Never**. Low Power Mode can shorten Auto-Lock.
 
 ## iOS
 
-- ⚠️ Full Xcode isn't installed on this Mac (only the Command Line Tools), so the **SwiftUI app target
-  has not been compiled or run**. `TimerModel.swift` and its XCTest file were compiled with the
-  command-line `swiftc` and passed (15 tests, 49 assertions) using a small assertion shim, because the
-  Command Line Tools don't include XCTest.
+- ⚠️ The app and its test target **compile cleanly with Xcode 27.2** (iOS 27.2 SDK, simulator build,
+  no warnings), but it **hasn't been run**: no iOS simulator runtime is installed on this Mac. Earlier,
+  `TimerModel.swift` and its tests were compiled with the command-line `swiftc` and passed (15 tests,
+  49 assertions) using a small assertion shim.
 - The Xcode project uses Xcode 16's folder-synced groups, so new `.swift` files are picked up
   automatically. The repo's `sounds/` folder is bundled as a folder reference, so both apps share the
   same files.
