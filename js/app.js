@@ -2,6 +2,8 @@ import { GameTimer, formatTime, isTenthsMode } from './timer.js';
 import { createDisplay } from './segments.js';
 import { AudioEngine, SOUNDS, SOUND_IDS } from './audio.js';
 import { AmbienceEngine, AMBIENCE_SCENARIOS } from './ambience.js';
+import { KeepAwake, createKeepAwakeVideo, iosVersion, wakeLockReliable } from './keepawake.js';
+import { KEEPAWAKE_VIDEO } from './keepawake-video.js';
 import {
   loadSettings, saveSettings, COLOR_PRESETS, TIME_PRESETS_MIN, getFlag, setFlag, TIP_KEY,
 } from './settings.js';
@@ -17,7 +19,7 @@ const els = {
   custom: $('custom'), min: $('min'), sec: $('sec'), swatches: $('swatches'), sounds: $('sounds'),
   volume: $('volume'), volumeOut: $('volume-out'), tip: $('tip'), tipOk: $('tip-ok'),
   ambOn: $('amb-on'), ambList: $('amb-list'), ambVolume: $('amb-volume'), ambVolumeOut: $('amb-volume-out'),
-  ambRunning: $('amb-running'),
+  ambRunning: $('amb-running'), awake: $('awake-status'),
 };
 
 const settings = loadSettings(SOUND_IDS);
@@ -31,6 +33,7 @@ ambience.setVolume(settings.ambienceVolume);
 function unlockAudio() {
   audio.unlock();
   syncAmbience();
+  keepAwake.poke(); // every gesture is a chance to re-acquire a lost wake lock / restart the video
 }
 
 const timer = new GameTimer({ durationMs: settings.durationMs, onExpire: buzz });
@@ -81,7 +84,7 @@ function updateState() {
     els.startstop.textContent = timer.running ? 'Stop' : 'Start';
     els.startstop.classList.toggle('stop', timer.running);
     els.startstop.disabled = !timer.running && timer.getRemaining() <= 0;
-    syncWakeLock();
+    syncKeepAwake(state);
     syncAmbience();
   }
 }
@@ -321,35 +324,60 @@ els.ambRunning.addEventListener('change', () => {
   unlockAudio();
 });
 
-// ---------------------------------------------------------------- wake lock
-let wakeLock = null;
-const wakeLockSupported = 'wakeLock' in navigator;
-async function syncWakeLock() {
-  if (!wakeLockSupported) return;
-  try {
-    if (timer.running && !wakeLock && document.visibilityState === 'visible') {
-      wakeLock = await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release', () => { wakeLock = null; });
-    } else if (!timer.running && wakeLock) {
-      const l = wakeLock; wakeLock = null;
-      await l.release();
-    }
-  } catch (err) {
-    wakeLock = null;
-    console.warn('Wake lock unavailable', err);
-  }
+// ---------------------------------------------------------------- keep the screen on
+// The display stays on while a game is in progress: running, or paused mid-game (timeouts).
+// See js/keepawake.js for why a wake lock alone isn't enough on iPad.
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches
+  || matchMedia('(display-mode: fullscreen)').matches;
+const isAppleTouch = !!iosVersion(navigator.userAgent, navigator.maxTouchPoints);
+const keepAwake = new KeepAwake({
+  video: createKeepAwakeVideo(KEEPAWAKE_VIDEO),
+  preferVideo: isAppleTouch,
+  onChange: showAwakeStatus,
+});
+const wakeLockOk = keepAwake.supportsWakeLock
+  && wakeLockReliable({ ua: navigator.userAgent, maxTouchPoints: navigator.maxTouchPoints, standalone });
+
+function syncKeepAwake(state) {
+  keepAwake.set(state === 'running' || state === 'paused');
 }
+
+function showAwakeStatus(st) {
+  const el = els.awake;
+  let text;
+  let level = 'ok';
+  if (!st.wanted) {
+    text = 'Screen stays on while a game is running or paused.';
+    level = '';
+  } else if (st.active) {
+    const how = [st.wakeLock && 'wake lock', st.video && 'video'].filter(Boolean).join(' + ');
+    text = `Screen stays on (${how}).`;
+    if (st.wakeLock && !st.video && !wakeLockOk) level = 'warn';
+  } else {
+    text = 'Screen may turn off. Tap the clock, or set Auto-Lock to Never.';
+    level = 'warn';
+  }
+  el.textContent = text;
+  el.dataset.level = level;
+  el.dataset.wakeLock = String(st.wakeLock);
+  el.dataset.video = String(st.video);
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     render();
     if (timer.running) startLoop();
-    syncWakeLock();
   }
 });
 
+/** Auto-Lock tip, once: on iPhone/iPad as a safety net, and anywhere the wake lock isn't working
+ *  (the video fallback can't confirm that it really keeps the display on). */
 function maybeShowTip() {
-  if (wakeLockSupported || getFlag(TIP_KEY)) return;
-  els.tip.hidden = false;
+  setTimeout(() => {
+    const st = keepAwake.status;
+    if (!st.wanted || getFlag(TIP_KEY)) return;
+    if (isAppleTouch || !st.wakeLock) els.tip.hidden = false;
+  }, 1500);
 }
 els.tipOk.addEventListener('click', () => { setFlag(TIP_KEY); els.tip.hidden = true; });
 
@@ -363,4 +391,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // Handy for debugging and for the end-to-end tests.
-window.gameClock = { timer, audio, ambience, settings, render };
+window.gameClock = { timer, audio, ambience, settings, render, keepAwake };

@@ -22,7 +22,8 @@ there's an optional native SwiftUI version in [`ios/`](ios/README.md).
   *Aggressive crowd* (booing, yelling). Each is a looping crowd bed plus randomly timed cheers, boos,
   whistles and sneaker squeaks, so it doesn't sound like a loop. It can play continuously or only while
   the clock runs, and it ducks when the buzzer sounds
-- Keeps the screen awake while running and works fully offline after the first visit
+- Keeps the screen on while a game is running or paused (wake lock plus a keep-awake video on iPad),
+  and works fully offline after the first visit
 - Settings are saved on the device
 
 ## Install on iPad
@@ -32,6 +33,13 @@ there's an optional native SwiftUI version in [`ios/`](ios/README.md).
 3. Tap **Add to Home Screen**, then launch *Game Clock* from the Home Screen.
 
 Open it once while online. After that it works without Wi-Fi.
+
+## If the screen still turns off
+
+Open settings: the line at the bottom says whether the screen is being kept on. If it shows a yellow
+warning, tap the clock once (iPad may need a tap to restart keeping it on). To be completely sure, set
+iPad **Settings → Display & Brightness → Auto-Lock → Never** during games and turn Low Power Mode off.
+The cause and the fix are explained in [DECISIONS.md](DECISIONS.md#screen-turning-off-during-a-game-).
 
 ## Development
 
@@ -46,6 +54,7 @@ npm run test:e2e          # Playwright WebKit, iPad landscape 1180×820
 npm run screenshots       # refresh docs/screenshots/
 BASE_URL=https://murilloj8.github.io/ipad-game-clock/ npm run test:e2e   # test the live site
 npm run icons             # regenerate icons/
+npm run keepawake         # regenerate the keep-awake video (macOS)
 ```
 
 | Path | Purpose |
@@ -54,8 +63,9 @@ npm run icons             # regenerate icons/
 | `js/segments.js` | Seven-segment SVG renderer |
 | `js/audio.js` | Web Audio playback, sound list, synthesized fallbacks |
 | `js/ambience.js` | Crowd ambience scenarios, looping beds + randomly scheduled events |
+| `js/keepawake.js` | Keeps the display on: wake lock + keep-awake video |
 | `js/settings.js` | localStorage settings with validation |
-| `js/app.js` | UI wiring, gestures, wake lock, service worker registration |
+| `js/app.js` | UI wiring, gestures, service worker registration |
 | `service-worker.js` | Offline cache (versioned per deploy) |
 | `sounds/` | 11 CC0 buzzer sounds, see [CREDITS.md](CREDITS.md) |
 | `sounds/ambience/` | Crowd beds, one-shots and the D-Fence chant (`scripts/make-chant.mjs`) |

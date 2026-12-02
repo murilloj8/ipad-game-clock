@@ -23,7 +23,7 @@ as a folder reference). It is not intended for the App Store; you install it on 
 
 Settings are stored with `@AppStorage`. The status bar and home indicator are hidden
 (`statusBarHidden`, `persistentSystemOverlays(.hidden)`), and `isIdleTimerDisabled` keeps the screen on
-while the clock runs.
+while the clock runs or is paused. It's re-applied whenever the app becomes active.
 
 ## Requirements
 

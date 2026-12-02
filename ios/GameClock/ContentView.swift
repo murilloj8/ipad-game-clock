@@ -17,6 +17,7 @@ struct ContentView: View {
         durationMs: UserDefaults.standard.object(forKey: SettingsKey.durationMs) as? Double ?? 12 * 60_000
     )
     @State private var showSettings = false
+    @Environment(\.scenePhase) private var scenePhase
 
     @AppStorage(SettingsKey.color) private var colorHex = "#ff2a1f"
     @AppStorage(SettingsKey.sound) private var soundID = "buzzer"
@@ -77,11 +78,24 @@ struct ContentView: View {
         .onChange(of: soundID) { _, newValue in model.soundID = newValue }
         .onChange(of: volume) { _, newValue in AudioEngine.shared.volume = Float(newValue) }
         .onChange(of: model.isRunning) { _, running in
-            // Keep the screen awake only while the clock runs.
-            UIApplication.shared.isIdleTimerDisabled = running
+            syncIdleTimer()
             if running { showSettings = false }
             syncAmbience()
         }
+        .onChange(of: model.isPaused) { _, _ in syncIdleTimer() }
+        // iOS can reset the idle timer flag while the app is in the background, so apply it
+        // again every time the app becomes active.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { syncIdleTimer() }
+        }
+    }
+
+    /// Keeps the display on while a game is in progress (running, or paused mid-game).
+    /// Toggling off then on re-arms the flag even if iOS already thinks it's set.
+    private func syncIdleTimer() {
+        let keepOn = model.isRunning || model.isPaused
+        UIApplication.shared.isIdleTimerDisabled = false
+        UIApplication.shared.isIdleTimerDisabled = keepOn
     }
 
     /// Crowd noise plays when enabled, and (optionally) only while the clock runs.

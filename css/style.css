@@ -258,6 +258,17 @@ body[data-state="running"] .gear { opacity: 0.06; }
 @keyframes pulse { 50% { opacity: 0.25; } }
 .amb-live[hidden] { display: none; }
 
+/* ---------- keep-awake ---------- */
+/* Must stay visible and in the viewport for WebKit to keep the display on. Black on black. */
+.keepawake {
+  position: fixed; left: 0; bottom: 0; width: 4px; height: 4px;
+  pointer-events: none; z-index: 0; background: #000; object-fit: cover;
+}
+.awake-status { margin: 8px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+.awake-status[data-level="ok"]::before { content: "● "; color: #30d158; }
+.awake-status[data-level="warn"] { color: #ffd60a; }
+.awake-status[data-level="warn"]::before { content: "▲ "; }
+
 /* ---------- one-time Auto-Lock tip ---------- */
 .tip {
   position: absolute;
