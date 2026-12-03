@@ -24,6 +24,17 @@ enum ClockFormat {
     static func isTenthsMode(_ ms: Double) -> Bool {
         max(0, ms) < tenthsThresholdMs
     }
+
+    /// The displayed time in words for VoiceOver: "12:05" → "12 minutes 5 seconds",
+    /// "45.3" → "45.3 seconds".
+    static func spoken(_ display: String) -> String {
+        func unit(_ n: Int, _ word: String) -> String { "\(n) \(word)\(n == 1 ? "" : "s")" }
+        let parts = display.split(separator: ":")
+        if parts.count == 2, let m = Int(parts[0]), let s = Int(parts[1]) {
+            return s == 0 ? unit(m, "minute") : unit(m, "minute") + " " + unit(s, "second")
+        }
+        return display == "1.0" ? "1 second" : "\(display) seconds"
+    }
 }
 
 /// Monotonic milliseconds based on ContinuousClock (unaffected by wall-clock changes).

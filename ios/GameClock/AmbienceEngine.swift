@@ -40,7 +40,7 @@ enum AmbienceCatalog {
             id: "defense", name: "“D-Fence” chant", description: "Opposing fans chanting De-fense! with claps",
             bed: "bed-defense", bedGain: 0.55,
             tracks: [
-                AmbienceTrack(files: ["defense-chant"], gain: 0.9, every: 3...9),
+                AmbienceTrack(files: [chantRecording], gain: 0.9, every: 3...9),
                 AmbienceTrack(files: ["cheer-2", "cheer-3"], gain: 0.45, every: 15...30),
                 AmbienceTrack(files: ["sneakers"], gain: 0.3, every: 7...15),
             ]),
@@ -53,6 +53,26 @@ enum AmbienceCatalog {
                 AmbienceTrack(files: ["whistle-wolf"], gain: 0.5, every: 10...22),
             ]),
     ]
+
+    /// The D-Fence chant for the app is your own recording: `ios/GameClock/chant-recording.m4a`.
+    /// The web app's chant (sounds/ambience/defense-chant.m4a) uses macOS voices, which are for
+    /// personal use only, so a build phase strips it from the app and this mood stays hidden
+    /// until the recording is added.
+    static let chantRecording = "chant-recording"
+
+    static var hasChantRecording: Bool {
+        Bundle.main.url(forResource: chantRecording, withExtension: "m4a") != nil
+    }
+
+    /// The moods shown in settings.
+    static var available: [AmbienceScenario] {
+        all.filter { $0.id != "defense" || hasChantRecording }
+    }
+
+    /// The saved mood, or the first one if the saved one isn't available.
+    static func availableID(_ id: String) -> String {
+        available.contains { $0.id == id } ? id : available[0].id
+    }
 }
 
 /// Used from the main thread only.
@@ -78,7 +98,7 @@ final class AmbienceEngine {
     }
 
     func setScenario(_ id: String) {
-        guard id != scenarioID, AmbienceCatalog.all.contains(where: { $0.id == id }) else { return }
+        guard id != scenarioID, AmbienceCatalog.available.contains(where: { $0.id == id }) else { return }
         scenarioID = id
         if isPlaying {
             stopSession()
@@ -98,6 +118,13 @@ final class AmbienceEngine {
         stopSession()
     }
 
+    /// After a phone call, Siri or an alarm, iOS has stopped the players; start the crowd again.
+    func resumeAfterInterruption() {
+        guard isPlaying else { return }
+        stopSession()
+        startSession()
+    }
+
     /// Lower the crowd briefly so the buzzer cuts through.
     func duck(seconds: Double = 2.5) {
         duckFactor = 0.3
@@ -109,8 +136,10 @@ final class AmbienceEngine {
     }
 
     private func player(_ name: String) -> AVAudioPlayer? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "m4a", subdirectory: "sounds/ambience"),
-              let p = try? AVAudioPlayer(contentsOf: url) else {
+        // sounds/ambience/ (shared with the web app), or the app bundle's root for the chant recording.
+        let url = Bundle.main.url(forResource: name, withExtension: "m4a", subdirectory: "sounds/ambience")
+            ?? Bundle.main.url(forResource: name, withExtension: "m4a")
+        guard let url, let p = try? AVAudioPlayer(contentsOf: url) else {
             print("Ambience file \(name) unavailable")
             return nil
         }

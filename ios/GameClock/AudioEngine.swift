@@ -44,6 +44,37 @@ final class AudioEngine {
         configureSession()
         loadPlayers()
         setUpSynth()
+        observeSession()
+    }
+
+    /// A phone call, Siri or an alarm interrupts the audio session; when it ends, reactivate it
+    /// and restart the crowd. If the media services reset, rebuild everything.
+    private func observeSession() {
+        let center = NotificationCenter.default
+        let session = AVAudioSession.sharedInstance()
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: session, queue: .main) { [weak self] note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+            self?.resumeAfterInterruption()
+        }
+        center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: session, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.players = [:]
+            self.engine.stop()
+            self.configureSession()
+            self.loadPlayers()
+            self.resumeAfterInterruption()
+        }
+    }
+
+    private func resumeAfterInterruption() {
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            print("Audio session could not be reactivated: \(error)")
+        }
+        players.values.forEach { $0.prepareToPlay() }
+        AmbienceEngine.shared.resumeAfterInterruption()
     }
 
     private func configureSession() {

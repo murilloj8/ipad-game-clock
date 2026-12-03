@@ -57,3 +57,5 @@ mono AAC ~64 kbps, loudness-matched. The segment used is shown after each link.
 Karen, Moira, Tessa, Tara, Kathy) say "Dee!" / "Fense!", pitched up 8–22 % and layered on a beat with
 synthesized group claps. The voices come with macOS; Apple's license allows personal, non-commercial use
 of their output. Replace it with a real recording if you plan any commercial use (see SOUNDS_TODO.md).
+The iOS app never ships this file: a build phase strips it, and the app's D-Fence mood uses your own
+recording (`ios/GameClock/chant-recording.m4a`) once you add it.

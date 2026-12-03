@@ -4,6 +4,7 @@ import SwiftUI
 /// The period length applies as soon as it's picked (no Set button) and is locked while the clock runs.
 struct SettingsView: View {
     let model: ClockViewModel
+    private let store = Store.shared
 
     private enum Tab: String, CaseIterable, Identifiable {
         case game = "Game", sound = "Sound", display = "Display"
@@ -45,6 +46,8 @@ struct SettingsView: View {
         ColorPreset(name: "Cyan", hex: "#19e6ff"), ColorPreset(name: "Yellow", hex: "#ffe600"),
     ]
 
+    private var shownColor: String { store.isUnlocked ? colorHex : FreeTier.colorHex }
+
     private var customColor: Binding<Color> {
         Binding(get: { Color(hex: colorHex) }, set: { colorHex = $0.hexString })
     }
@@ -69,9 +72,15 @@ struct SettingsView: View {
                 .listRowInsets(EdgeInsets())
 
                 switch tab {
-                case .game: gameTab
-                case .sound: soundTab
-                case .display: displayTab
+                case .game:
+                    gameTab
+                    if !store.isUnlocked { unlockSection }
+                case .sound:
+                    if !store.isUnlocked { unlockSection }
+                    soundTab
+                case .display:
+                    if !store.isUnlocked { unlockSection }
+                    displayTab
                 }
 
                 Section {
@@ -91,6 +100,14 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .alert("Game Clock", isPresented: Binding(
+            get: { store.message != nil },
+            set: { if !$0 { store.message = nil } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(store.message ?? "")
+        }
         .onAppear(perform: syncFields)
         // Remember the final custom time (not the in-between values while picking).
         .onDisappear {
@@ -167,17 +184,62 @@ struct SettingsView: View {
             .minimumScaleFactor(0.8)
     }
 
+    // MARK: - Unlock
+
+    /// The one-time purchase, with Restore for a reinstall or a new device.
+    private var unlockSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Unlock everything", systemImage: "lock.open.fill")
+                    .font(.headline)
+                Text("All 11 buzzers, crowd noise, digit colors, and a clock-only picture on a TV or projector. One-time purchase.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4)
+            Button {
+                Task { await store.purchase() }
+            } label: {
+                HStack {
+                    Text("Unlock")
+                    Spacer()
+                    if store.isBusy {
+                        ProgressView()
+                    } else if let price = store.product?.displayPrice {
+                        Text(price).monospacedDigit()
+                    }
+                }
+            }
+            .font(.headline)
+            .disabled(store.isBusy)
+            Button("Restore Purchase") {
+                Task { await store.restore() }
+            }
+            .disabled(store.isBusy)
+        }
+        .task { if store.product == nil { await store.loadProduct() } }
+    }
+
+    /// Without the unlock, locked controls show the free choice; the saved choice comes back with the unlock.
+    private func locked<T>(_ binding: Binding<T>, free: T) -> Binding<T> {
+        Binding(
+            get: { store.isUnlocked ? binding.wrappedValue : free },
+            set: { if store.isUnlocked { binding.wrappedValue = $0 } }
+        )
+    }
+
     // MARK: - Sound
 
     @ViewBuilder private var soundTab: some View {
         Section("Buzzer") {
             HStack {
-                Picker("Sound", selection: $soundID) {
+                Picker("Sound", selection: locked($soundID, free: FreeTier.soundID)) {
                     ForEach(SoundCatalog.all) { Text($0.name).tag($0.id) }
                 }
                 .pickerStyle(.menu)
+                .disabled(!store.isUnlocked)
                 Button {
-                    AudioEngine.shared.play(soundID)
+                    AudioEngine.shared.play(store.isUnlocked ? soundID : FreeTier.soundID)
                 } label: {
                     Image(systemName: "play.fill")
                 }
@@ -189,15 +251,18 @@ struct SettingsView: View {
         }
 
         Section("Crowd noise") {
-            Toggle("Play crowd noise", isOn: $ambienceOn)
+            Toggle("Play crowd noise", isOn: locked($ambienceOn, free: false))
                 .font(.headline)
             Group {
-                Picker("Crowd", selection: $ambienceID) {
-                    ForEach(AmbienceCatalog.all) { Text(Self.shortNames[$0.id] ?? $0.name).tag($0.id) }
+                Picker("Crowd", selection: Binding(
+                    get: { AmbienceCatalog.availableID(ambienceID) },
+                    set: { ambienceID = $0 }
+                )) {
+                    ForEach(AmbienceCatalog.available) { Text(Self.shortNames[$0.id] ?? $0.name).tag($0.id) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                if let scenario = AmbienceCatalog.all.first(where: { $0.id == ambienceID }) {
+                if let scenario = AmbienceCatalog.available.first(where: { $0.id == AmbienceCatalog.availableID(ambienceID) }) {
                     Text(scenario.description)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -205,8 +270,9 @@ struct SettingsView: View {
                 volumeRow(value: $ambienceVolume, label: "Crowd volume")
                 Toggle("Only while the clock is running", isOn: $ambienceOnlyRunning)
             }
-            .opacity(ambienceOn ? 1 : 0.55)
+            .opacity(ambienceOn && store.isUnlocked ? 1 : 0.55)
         }
+        .disabled(!store.isUnlocked)
     }
 
     private func volumeRow(value: Binding<Double>, label: String) -> some View {
@@ -223,7 +289,7 @@ struct SettingsView: View {
     // MARK: - Display
 
     @ViewBuilder private var displayTab: some View {
-        Section("Digit color") {
+        Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 8)], spacing: 10) {
                 ForEach(Self.colors, id: \.hex) { c in
                     Button {
@@ -232,15 +298,22 @@ struct SettingsView: View {
                         Circle()
                             .fill(Color(hex: c.hex))
                             .frame(width: 36, height: 36)
-                            .overlay(Circle().stroke(.white, lineWidth: colorHex == c.hex ? 3 : 0))
+                            .overlay(Circle().stroke(.white, lineWidth: shownColor == c.hex ? 3 : 0))
+                            .opacity(store.isUnlocked || c.hex == FreeTier.colorHex ? 1 : 0.35)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(c.name)
+                    .accessibilityAddTraits(shownColor == c.hex ? .isSelected : [])
                 }
                 ColorPicker("Custom", selection: customColor, supportsOpacity: false)
                     .labelsHidden()
             }
+        } header: {
+            Text("Digit color")
+        } footer: {
+            if !store.isUnlocked { Text("Red digits are free. Other colors come with the unlock.") }
         }
+        .disabled(!store.isUnlocked)
     }
 
     // MARK: - Time helpers

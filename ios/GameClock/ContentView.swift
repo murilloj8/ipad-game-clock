@@ -11,35 +11,42 @@ enum SettingsKey {
     static let ambienceVolume = "ambienceVolume"
     static let ambienceOnlyRunning = "ambienceOnlyRunning"
     static let lastCustomMs = "lastCustomMs"
+    static let seenHint = "seenHint"
 }
 
 struct ContentView: View {
-    @State private var model = ClockViewModel(
-        durationMs: UserDefaults.standard.object(forKey: SettingsKey.durationMs) as? Double ?? 12 * 60_000
-    )
+    /// Shared with the TV / external display scene.
+    private let model = AppModel.clock
+    private let store = Store.shared
     @State private var showSettings = false
     @Environment(\.scenePhase) private var scenePhase
 
-    @AppStorage(SettingsKey.color) private var colorHex = "#ff2a1f"
-    @AppStorage(SettingsKey.sound) private var soundID = "buzzer"
+    @AppStorage(SettingsKey.color) private var colorHex = FreeTier.colorHex
+    @AppStorage(SettingsKey.sound) private var soundID = FreeTier.soundID
     @AppStorage(SettingsKey.volume) private var volume = 0.9
     @AppStorage(SettingsKey.ambienceOn) private var ambienceOn = false
     @AppStorage(SettingsKey.ambience) private var ambienceID = "excited"
     @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
     @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
+    @AppStorage(SettingsKey.seenHint) private var seenHint = false
 
-    private var digitOpacity: Double {
-        if model.flashDim { return 0.08 }
-        return model.isPaused ? 0.85 : 1
-    }
+    // Without the unlock, the saved choices are kept but the free ones are used.
+    private var effectiveSound: String { store.isUnlocked ? soundID : FreeTier.soundID }
+    private var effectiveColor: String { store.isUnlocked ? colorHex : FreeTier.colorHex }
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Color.black.ignoresSafeArea()
 
-            SevenSegmentView(text: model.display, tenthsMode: model.tenthsMode, color: Color(hex: colorHex))
-                .opacity(digitOpacity)
-                .shadow(color: Color(hex: colorHex).opacity(0.5), radius: 6)
+            ClockFace(model: model, colorHex: effectiveColor)
+                .accessibilityElement()
+                .accessibilityLabel("Game clock")
+                .accessibilityValue(model.spokenTime)
+                .accessibilityHint("Double-tap to start or stop.")
+                .accessibilityAddTraits(.updatesFrequently)
+                .accessibilityAction { model.toggle() }
+                .accessibilityAction(named: model.isRunning ? "Stop" : "Start") { model.toggle() }
+                .accessibilityAction(named: "Reset") { model.reset() }
                 .padding(24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())
@@ -48,6 +55,9 @@ struct ContentView: View {
                 // started/stopped the clock and settings never opened). A child's gesture
                 // wins over its parent's.
                 .overlay(alignment: .topTrailing) { gear }
+                .overlay(alignment: .bottom) {
+                    if !seenHint { hint }
+                }
                 // A tap toggles; holding 1 s resets. A tap never resets.
                 .onTapGesture { model.toggle() }
                 .onLongPressGesture(minimumDuration: 1.0) { model.reset() }
@@ -62,7 +72,7 @@ struct ContentView: View {
             // Screenshot/layout checks: `-openSettings <game|sound|display>` opens that tab.
             if UserDefaults.standard.string(forKey: "openSettings") != nil { showSettings = true }
             #endif
-            model.soundID = soundID
+            model.soundID = effectiveSound
             AudioEngine.shared.volume = Float(volume)
             AmbienceEngine.shared.volume = Float(ambienceVolume)
             syncAmbience()
@@ -70,13 +80,20 @@ struct ContentView: View {
         .onChange(of: ambienceOn) { _, _ in syncAmbience() }
         .onChange(of: ambienceID) { _, _ in syncAmbience() }
         .onChange(of: ambienceOnlyRunning) { _, _ in syncAmbience() }
+        .onChange(of: store.isUnlocked) { _, _ in syncAmbience() }
         .onChange(of: ambienceVolume) { _, newValue in AmbienceEngine.shared.volume = Float(newValue) }
-        .onChange(of: soundID) { _, newValue in model.soundID = newValue }
+        .onChange(of: effectiveSound) { _, newValue in model.soundID = newValue }
         .onChange(of: volume) { _, newValue in AudioEngine.shared.volume = Float(newValue) }
         .onChange(of: model.isRunning) { _, running in
             syncIdleTimer()
-            if running { showSettings = false }
+            if running {
+                showSettings = false
+                seenHint = true
+            }
             syncAmbience()
+        }
+        .onChange(of: showSettings) { _, shown in
+            if shown { seenHint = true }
         }
         .onChange(of: model.isPaused) { _, _ in syncIdleTimer() }
         // iOS can reset the idle timer flag while the app is in the background, so apply it
@@ -102,6 +119,29 @@ struct ContentView: View {
             .accessibilityAction { showSettings = true }
     }
 
+    /// Shown until the clock is first started or settings are first opened.
+    private var hint: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 18) { hintItems }
+            VStack(alignment: .leading, spacing: 8) { hintItems }
+        }
+        .font(.callout)
+        .foregroundStyle(.white.opacity(0.85))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+        .padding(.bottom, 24)
+        .padding(.horizontal, 16)
+        .allowsHitTesting(false) // taps go through to the clock
+        .accessibilityHidden(true) // VoiceOver reads the clock's hint and actions instead
+    }
+
+    @ViewBuilder private var hintItems: some View {
+        Label("Tap to start or stop", systemImage: "hand.tap")
+        Label("Hold 1 second to reset", systemImage: "arrow.counterclockwise")
+        Label("Gear, top right: settings", systemImage: "gearshape")
+    }
+
     /// Keeps the display on while a game is in progress (running, or paused mid-game).
     /// Toggling off then on re-arms the flag even if iOS already thinks it's set.
     private func syncIdleTimer() {
@@ -110,11 +150,11 @@ struct ContentView: View {
         UIApplication.shared.isIdleTimerDisabled = keepOn
     }
 
-    /// Crowd noise plays when enabled, and (optionally) only while the clock runs.
+    /// Crowd noise (part of the unlock) plays when enabled, and optionally only while the clock runs.
     private func syncAmbience() {
         let engine = AmbienceEngine.shared
-        engine.setScenario(ambienceID)
-        if ambienceOn && (!ambienceOnlyRunning || model.isRunning) {
+        engine.setScenario(AmbienceCatalog.availableID(ambienceID))
+        if store.isUnlocked && ambienceOn && (!ambienceOnlyRunning || model.isRunning) {
             engine.start()
         } else {
             engine.stop()

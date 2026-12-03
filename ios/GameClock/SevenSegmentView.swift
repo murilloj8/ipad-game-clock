@@ -136,7 +136,6 @@ struct SevenSegmentView: View {
         }
         .accessibilityElement()
         .accessibilityLabel(text)
-        .accessibilityAddTraits(.updatesFrequently)
     }
 }
 

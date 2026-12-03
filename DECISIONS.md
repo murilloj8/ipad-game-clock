@@ -197,7 +197,27 @@ listing assets, competition). First blockers done in code:
   choices fit on one row. Checked in the iPhone 17 simulator: clock in portrait and landscape, all three
   settings tabs.
 - ⚠️ Still open from the review: real bundle ID and team, a distinctive app name (several apps are
-  already called "Game Clock…"), replacing the macOS-voice "D-Fence" chant before any paid release,
-  StoreKit unlock with Restore, external display output, VoiceOver start/stop actions, Reduce Motion,
-  screenshots.
+  already called "Game Clock…"), your own chant recording, screenshots, testing on real devices.
+
+Second round (3 Dec 2026), with these choices:
+
+- **Free vs paid**: free keeps the full clock, every period length, the arena buzzer and red digits. A
+  one-time non-consumable "Unlock everything" (StoreKit 2, `Store.swift`) adds the other buzzers, crowd
+  noise, digit colors and the TV picture. A useful free app avoids the "demo/trial" review rejections.
+  Saved choices are kept while locked. Restore Purchase calls `AppStore.sync()`. Test price $0.99 in
+  `GameClockTests/GameClock.storekit`; the real price is set in App Store Connect.
+- **TV / external display**: a clock-only scene (`ExternalDisplay.swift`, role
+  `windowExternalDisplayNonInteractive`) instead of mirroring, so the settings sheet never shows on the TV.
+  The app delegate must return a plain `UISceneConfiguration` for the main window: returning
+  `session.configuration` (which names SwiftUI's own delegate) made SwiftUI recurse and crash at launch.
+- **Chant**: the macOS-voice chant is stripped from the app by a build phase (it stays on the free web
+  app) and the D-Fence mood is hidden until `ios/GameClock/chant-recording.m4a` exists. The owner will
+  record it.
+- **Accessibility**: the clock is one VoiceOver element ("Game clock", time in words plus running/stopped)
+  with Start/Stop and Reset actions; double-tap toggles. With Reduce Motion the digits don't flash at 0.0.
+- **Audio interruptions**: after a call, Siri or an alarm the audio session is reactivated and the crowd
+  restarts; a media-services reset reloads the players.
+- **First-run hint** at the bottom of the clock until it's first started or settings are opened.
+- **Resizable iPad windows**: `UIRequiresFullScreen` removed, so Split View, Slide Over and Stage Manager
+  work. (The app target's script sandboxing is off so the strip phase can delete from the bundle.)
 

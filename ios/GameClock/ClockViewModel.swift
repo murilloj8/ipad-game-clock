@@ -23,6 +23,14 @@ final class ClockViewModel {
 
     var durationMs: Double { timer.durationMs }
 
+    /// VoiceOver value: the time in words plus the state.
+    var spokenTime: String {
+        let time = ClockFormat.spoken(display)
+        if isExpired { return "\(time), time's up" }
+        if isRunning { return "\(time), running" }
+        return isPaused ? "\(time), stopped" : time
+    }
+
     init(durationMs: Double = 12 * 60_000) {
         timer = TimerModel(durationMs: durationMs)
         timer.onExpire = { [weak self] in self?.buzz() }

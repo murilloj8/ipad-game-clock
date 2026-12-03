@@ -1,0 +1,42 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "5D3A8C21",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": true,
+      "internalID": "6450012345",
+      "localizations": [
+        {
+          "description": "All buzzers, crowd noise, digit colors and the clock on a TV.",
+          "displayName": "Unlock Everything",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "com.example.gameclock.unlock",
+      "referenceName": "Unlock Everything",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storeKitErrors": [],
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
