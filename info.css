@@ -1,0 +1,25 @@
+/* Plain reading pages (privacy policy, support). Not part of the clock app. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff; --fg: #1c1b19; --muted: #5f5b55; --accent: #c2410c; --line: #e4e1db;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #121110; --fg: #ebe8e2; --muted: #a29d94; --accent: #fb7a45; --line: #312e2a; }
+}
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+main {
+  max-width: 42rem; margin: 0 auto;
+  padding: max(32px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left));
+}
+h1 { font-size: 2rem; line-height: 1.15; margin: .2em 0 .4em; }
+h2 { font-size: 1.15rem; margin: 2em 0 .4em; }
+a { color: var(--accent); }
+.eyebrow { font-size: .8rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 0; }
+.updated { color: var(--muted); font-size: .9rem; }
+dt { font-weight: 600; margin-top: .8em; }
+dd { margin: .1em 0 0; color: var(--fg); }
+ul { padding-left: 1.2em; }
+li + li { margin-top: .3em; }

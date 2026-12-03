@@ -178,3 +178,24 @@ Auto-Lock → Never**. Low Power Mode can shorten Auto-Lock.
   one-shot is simply skipped.
 - **iOS:** same scenarios and files (`AmbienceEngine.swift`, AVAudioPlayer loops plus Dispatch-scheduled
   one-shots). It typechecks with `swiftc` but hasn't been run, and it has no synthesized fallback.
+
+## App Store preparation (started 3 Dec 2026)
+
+A readiness review scored the app 15/30 across six criteria (App Review rules, offline, rights, usability,
+listing assets, competition). First blockers done in code:
+
+- **Privacy manifest** `ios/GameClock/PrivacyInfo.xcprivacy`: no tracking, no collected data. The one
+  required-reason API is UserDefaults (`@AppStorage`), reason **CA92.1** (the app reads only what it wrote).
+  The App Privacy answer in App Store Connect should be "Data Not Collected".
+- **Privacy policy and support pages**: `privacy.html` and `support.html` (styled by `info.css`), deployed
+  with the site. Use `…/ipad-game-clock/privacy.html` and `…/support.html` as the App Store URLs. Support
+  goes through GitHub Issues, so no personal email address is published. `info.css` sits at the root, not
+  in `css/`, because it isn't part of the offline clock and the service worker doesn't precache it.
+- **iPhone support**: device family is now iPhone + iPad. iPhone allows portrait and both landscapes (no
+  upside-down, per Apple's iPhone convention). The clock already scales to any frame; the preset buttons
+  and color swatches now wrap (adaptive grids) so they fit a narrow phone screen.
+- ⚠️ Still open from the review: real bundle ID and team, a distinctive app name (several apps are
+  already called "Game Clock…"), replacing the macOS-voice "D-Fence" chant before any paid release,
+  StoreKit unlock with Restore, external display output, VoiceOver start/stop actions, Reduce Motion,
+  screenshots.
+

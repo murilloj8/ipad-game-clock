@@ -1,7 +1,7 @@
 # iPad Game Clock
 
 A full-screen basketball game clock for iPad. It works offline as an installable web app (PWA), and
-there's an optional native SwiftUI version in [`ios/`](ios/README.md).
+there's a native SwiftUI version for iPad and iPhone in [`ios/`](ios/README.md).
 
 **Live app:** https://murilloj8.github.io/ipad-game-clock/ · **Repo:** https://github.com/murilloj8/ipad-game-clock
 
@@ -70,6 +70,7 @@ npm run keepawake         # regenerate the keep-awake video (macOS)
 | `js/settings.js` | localStorage settings with validation |
 | `js/app.js` | UI wiring, gestures, service worker registration |
 | `service-worker.js` | Offline cache (versioned per deploy) |
+| `privacy.html`, `support.html`, `info.css` | Privacy policy and support pages (App Store URLs) |
 | `sounds/` | 11 CC0 buzzer sounds, see [CREDITS.md](CREDITS.md) |
 | `sounds/ambience/` | Crowd beds, one-shots and the D-Fence chant (`scripts/make-chant.mjs`) |
 

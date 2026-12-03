@@ -8,8 +8,8 @@ Each file was taken from Freesound's public high-quality preview, then trimmed (
 silence removed, ≤ 3 s except the sad trombone), mixed to mono, peak-normalized and encoded as
 AAC-LC ~96 kbps `.m4a` (see DECISIONS.md).
 
-Every sound also has a synthesized Web Audio / AVAudioEngine stand-in that is used automatically if the
-file fails to load, so the clock is never silent at 0.0.
+If a file fails to load, a synthesized stand-in plays instead, so the clock is never silent at 0.0: the web app
+has one for every sound (Web Audio), the iOS app a single synthesized arena buzzer (AVAudioEngine).
 
 | Sound | File | Source | Author | License |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@ file fails to load, so the clock is never silent at 0.0.
 | Rooster crow | `sounds/rooster.m4a` | https://freesound.org/people/BenjaminNelan/sounds/435508/ | BenjaminNelan | CC0 1.0 |
 | Goat scream | `sounds/goat.m4a` | https://freesound.org/people/Kinoton/sounds/581240/ | Kinoton | CC0 1.0 |
 | Slide whistle | `sounds/slidewhistle.m4a` | https://freesound.org/people/martian/sounds/403002/ | martian | CC0 1.0 |
-| Synthesized fallbacks | `js/audio.js`, `ios/…/SynthPlayer.swift` | — | this project | synthesized |
+| Synthesized fallbacks | `js/audio.js` (all 11), `ios/GameClock/AudioEngine.swift` (arena buzzer only) | — | this project | synthesized |
 
 ## Crowd ambience
 

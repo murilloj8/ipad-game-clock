@@ -1,12 +1,10 @@
-# Game Clock: native iPad app (SwiftUI)
+# Game Clock: native iPad and iPhone app (SwiftUI)
 
 A native version of the web clock with the same features, behavior and sound files (`../sounds/`, bundled
-as a folder reference). It is not intended for the App Store; you install it on your own iPad from Xcode.
+as a folder reference). It runs on iPad and iPhone. It is being prepared for the App Store (see
+`DECISIONS.md` → App Store preparation); until then you install it on your own device from Xcode.
 
-> ⚠️ **Build status:** this project was written on a Mac with only the Command Line Tools, not full
-> Xcode, so the app target **has not been compiled or run**. The pure timer logic (`TimerModel.swift`)
-> and its tests were compiled and passed with the command-line Swift compiler (15 tests,
-> 49 assertions). If Xcode reports an error, it's most likely a small API detail in the SwiftUI files.
+**Build status:** builds with Xcode 27.2 and passes its 15 unit tests on iPad and iPhone simulators (iOS 27.2).
 
 ## What's inside
 
@@ -19,11 +17,15 @@ as a folder reference). It is not intended for the App Store; you install it on 
 | `GameClock/SettingsView.swift` | Time presets and custom entry, Start/Stop/Reset, colors, buzzer list with ▶ preview, volume |
 | `GameClock/AmbienceEngine.swift` | Crowd ambience (same scenarios and files as the web app) |
 | `GameClock/AudioEngine.swift` | `AVAudioSession(.playback)`, `AVAudioPlayer` + `prepareToPlay`, synthesized buzzer fallback |
+| `GameClock/PrivacyInfo.xcprivacy` | Privacy manifest: no tracking, no collected data; UserDefaults read for the app's own settings (CA92.1) |
 | `GameClockTests/TimerModelTests.swift` | XCTest suite mirroring `tests/unit/timer.test.js` |
 
 Settings are stored with `@AppStorage`. The status bar and home indicator are hidden
 (`statusBarHidden`, `persistentSystemOverlays(.hidden)`), and `isIdleTimerDisabled` keeps the screen on
 while the clock runs or is paused. It's re-applied whenever the app becomes active.
+
+For layout checks and screenshots, Debug builds accept a launch argument that opens settings on a tab:
+`xcrun simctl launch <device> com.example.gameclock -openSettings sound` (`game`, `sound` or `display`).
 
 ## Requirements
 

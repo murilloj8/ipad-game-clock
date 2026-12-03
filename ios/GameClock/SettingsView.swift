@@ -21,7 +21,12 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
     @AppStorage(SettingsKey.lastCustomMs) private var lastCustomMs = 0.0
 
-    @State private var tab: Tab = .game
+    @State private var tab: Tab = {
+        #if DEBUG
+        if let t = UserDefaults.standard.string(forKey: "openSettings"), let tab = Tab(rawValue: t.capitalized) { return tab }
+        #endif
+        return .game
+    }()
     @State private var minutes = 12
     @State private var seconds = 0
 
@@ -114,7 +119,8 @@ struct SettingsView: View {
         }
 
         Section {
-            HStack {
+            // Wraps to a second row on a narrow iPhone screen.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 76), spacing: 8)], spacing: 8) {
                 ForEach(Self.presets, id: \.self) { m in
                     presetButton(ms: Double(m) * 60_000, label: "\(m) min")
                 }
@@ -218,7 +224,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var displayTab: some View {
         Section("Digit color") {
-            HStack(spacing: 14) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 12)], spacing: 12) {
                 ForEach(Self.colors, id: \.hex) { c in
                     Button {
                         colorHex = c.hex

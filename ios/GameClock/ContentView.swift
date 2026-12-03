@@ -58,6 +58,10 @@ struct ContentView: View {
             SettingsView(model: model)
         }
         .onAppear {
+            #if DEBUG
+            // Screenshot/layout checks: `-openSettings <game|sound|display>` opens that tab.
+            if UserDefaults.standard.string(forKey: "openSettings") != nil { showSettings = true }
+            #endif
             model.soundID = soundID
             AudioEngine.shared.volume = Float(volume)
             AmbienceEngine.shared.volume = Float(ambienceVolume)
