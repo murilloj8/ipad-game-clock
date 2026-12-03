@@ -193,7 +193,9 @@ listing assets, competition). First blockers done in code:
   in `css/`, because it isn't part of the offline clock and the service worker doesn't precache it.
 - **iPhone support**: device family is now iPhone + iPad. iPhone allows portrait and both landscapes (no
   upside-down, per Apple's iPhone convention). The clock already scales to any frame; the preset buttons
-  and color swatches now wrap (adaptive grids) so they fit a narrow phone screen.
+  and color swatches now wrap (adaptive grids); on a 6.3-inch iPhone the presets and all seven color
+  choices fit on one row. Checked in the iPhone 17 simulator: clock in portrait and landscape, all three
+  settings tabs.
 - ⚠️ Still open from the review: real bundle ID and team, a distinctive app name (several apps are
   already called "Game Clock…"), replacing the macOS-voice "D-Fence" chant before any paid release,
   StoreKit unlock with Restore, external display output, VoiceOver start/stop actions, Reduce Motion,

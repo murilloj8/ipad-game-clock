@@ -224,14 +224,14 @@ struct SettingsView: View {
 
     @ViewBuilder private var displayTab: some View {
         Section("Digit color") {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 8)], spacing: 10) {
                 ForEach(Self.colors, id: \.hex) { c in
                     Button {
                         colorHex = c.hex
                     } label: {
                         Circle()
                             .fill(Color(hex: c.hex))
-                            .frame(width: 40, height: 40)
+                            .frame(width: 36, height: 36)
                             .overlay(Circle().stroke(.white, lineWidth: colorHex == c.hex ? 3 : 0))
                     }
                     .buttonStyle(.plain)
