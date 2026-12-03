@@ -4,10 +4,13 @@ import SwiftUI
 /// The period length applies as soon as it's picked (no Set button) and is locked while the clock runs.
 struct SettingsView: View {
     let model: ClockViewModel
+    /// Switches this device into Remote mode.
+    var onUseAsRemote: () -> Void = {}
     private let store = Store.shared
+    private let server = RemoteServer.shared
 
     private enum Tab: String, CaseIterable, Identifiable {
-        case game = "Game", sound = "Sound", display = "Display"
+        case game = "Game", sound = "Sound", display = "Display", remote = "Remote"
         var id: String { rawValue }
     }
 
@@ -21,6 +24,7 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
     @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
     @AppStorage(SettingsKey.lastCustomMs) private var lastCustomMs = 0.0
+    @AppStorage(SettingsKey.remoteEnabled) private var remoteEnabled = false
 
     @State private var tab: Tab = {
         #if DEBUG
@@ -31,16 +35,16 @@ struct SettingsView: View {
     @State private var minutes = 12
     @State private var seconds = 0
 
-    private static let presets = [8, 10, 12, 20]
+    static let presets = [8, 10, 12, 20]
     private static let maxMs = Double(99 * 60 + 59) * 1000
-    private static let shortNames = ["excited": "Excited", "bored": "Bored", "defense": "D-Fence", "aggressive": "Aggressive"]
+    static let shortNames = ["excited": "Excited", "bored": "Bored", "defense": "D-Fence", "aggressive": "Aggressive"]
 
-    private struct ColorPreset: Hashable {
+    struct ColorPreset: Hashable {
         let name: String
         let hex: String
     }
 
-    private static let colors: [ColorPreset] = [
+    static let colors: [ColorPreset] = [
         ColorPreset(name: "Scoreboard red", hex: "#ff2a1f"), ColorPreset(name: "Amber", hex: "#ffb000"),
         ColorPreset(name: "LED green", hex: "#2bff4a"), ColorPreset(name: "White", hex: "#ffffff"),
         ColorPreset(name: "Cyan", hex: "#19e6ff"), ColorPreset(name: "Yellow", hex: "#ffe600"),
@@ -81,6 +85,9 @@ struct SettingsView: View {
                 case .display:
                     if !store.isUnlocked { unlockSection }
                     displayTab
+                case .remote:
+                    if !store.isUnlocked { unlockSection }
+                    remoteTab
                 }
 
                 Section {
@@ -192,7 +199,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Unlock everything", systemImage: "lock.open.fill")
                     .font(.headline)
-                Text("All 11 buzzers, crowd noise, digit colors, and a clock-only picture on a TV or projector. One-time purchase.")
+                Text("All 11 buzzers, crowd noise, digit colors, a clock-only picture on a TV or projector, and control from a second iPhone or iPad over Bluetooth. One-time purchase.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -314,6 +321,64 @@ struct SettingsView: View {
             if !store.isUnlocked { Text("Red digits are free. Other colors come with the unlock.") }
         }
         .disabled(!store.isUnlocked)
+    }
+
+    // MARK: - Remote
+
+    @ViewBuilder private var remoteTab: some View {
+        Section {
+            Toggle("Allow a remote", isOn: Binding(
+                get: { store.isUnlocked && remoteEnabled },
+                set: { remoteEnabled = $0 }
+            ))
+            .font(.headline)
+            .disabled(!store.isUnlocked)
+            if store.isUnlocked && remoteEnabled {
+                LabeledContent("Clock name", value: server.clockName)
+                LabeledContent("Code") {
+                    Text(server.codeText)
+                        .font(.title2.monospacedDigit().bold())
+                        .foregroundStyle(.primary)
+                        .accessibilityLabel(server.codeText.map(String.init).joined(separator: " "))
+                }
+                HStack(spacing: 8) {
+                    Text("Status")
+                    Spacer()
+                    Image(systemName: server.status == .connected ? "checkmark.circle.fill" : "dot.radiowaves.left.and.right")
+                    Text(serverStatusText)
+                        .multilineTextAlignment(.trailing)
+                }
+                .foregroundStyle(server.status == .connected ? .green : .secondary)
+                .accessibilityElement(children: .combine)
+                Button("New code") { server.newCode() }
+            }
+        } header: {
+            Text("Control this clock from another device")
+        } footer: {
+            Text("On the other iPhone or iPad, open Game Clock, go to Settings → Remote → Use as remote, pick this clock's name and enter the code. Uses Bluetooth only, so no Wi-Fi or internet is needed. One remote at a time; a new code disconnects it.")
+        }
+
+        Section {
+            Button("Use this device as a remote") {
+                dismiss()
+                onUseAsRemote()
+            }
+        } header: {
+            Text("Use as remote")
+        } footer: {
+            Text("Turns this device into a remote for a Game Clock nearby. The remote doesn't need the unlock; the clock does.")
+        }
+    }
+
+    private var serverStatusText: String {
+        switch server.status {
+        case .off, .starting: return "Starting…"
+        case .unsupported: return "Bluetooth isn't available"
+        case .unauthorized: return "Allow Bluetooth in Settings"
+        case .bluetoothOff: return "Bluetooth is off"
+        case .waiting: return "Waiting for a remote"
+        case .connected: return "Remote connected"
+        }
     }
 
     // MARK: - Time helpers

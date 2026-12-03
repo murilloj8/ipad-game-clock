@@ -23,6 +23,9 @@ final class ClockViewModel {
 
     var durationMs: Double { timer.durationMs }
 
+    /// Read on demand (not observed), e.g. for the Bluetooth remote.
+    var remainingMs: Double { timer.remaining() }
+
     /// VoiceOver value: the time in words plus the state.
     var spokenTime: String {
         let time = ClockFormat.spoken(display)

@@ -12,6 +12,14 @@ enum SettingsKey {
     static let ambienceOnlyRunning = "ambienceOnlyRunning"
     static let lastCustomMs = "lastCustomMs"
     static let seenHint = "seenHint"
+    // Bluetooth remote
+    static let remoteEnabled = "remoteEnabled"   // this device is a clock that accepts a remote
+    static let remoteCode = "remoteCode"
+    static let remoteClockName = "remoteClockName"
+    static let remoteMode = "remoteMode"         // this device is a remote
+    static let remoteSavedClock = "remoteSavedClock"
+    static let remoteSavedCode = "remoteSavedCode"
+    static let remoteSavedName = "remoteSavedName"
 }
 
 struct ContentView: View {
@@ -29,12 +37,22 @@ struct ContentView: View {
     @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
     @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
     @AppStorage(SettingsKey.seenHint) private var seenHint = false
+    @AppStorage(SettingsKey.remoteEnabled) private var remoteEnabled = false
+    @AppStorage(SettingsKey.remoteMode) private var remoteMode = false
 
     // Without the unlock, the saved choices are kept but the free ones are used.
     private var effectiveSound: String { store.isUnlocked ? soundID : FreeTier.soundID }
     private var effectiveColor: String { store.isUnlocked ? colorHex : FreeTier.colorHex }
 
     var body: some View {
+        if remoteMode {
+            RemoteView { remoteMode = false }
+        } else {
+            clockScreen
+        }
+    }
+
+    private var clockScreen: some View {
         ZStack(alignment: .topTrailing) {
             Color.black.ignoresSafeArea()
 
@@ -65,7 +83,7 @@ struct ContentView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .sheet(isPresented: $showSettings) {
-            SettingsView(model: model)
+            SettingsView(model: model, onUseAsRemote: enterRemoteMode)
         }
         .onAppear {
             #if DEBUG
@@ -76,11 +94,17 @@ struct ContentView: View {
             AudioEngine.shared.volume = Float(volume)
             AmbienceEngine.shared.volume = Float(ambienceVolume)
             syncAmbience()
+            syncRemoteServer()
+            syncIdleTimer()
         }
         .onChange(of: ambienceOn) { _, _ in syncAmbience() }
         .onChange(of: ambienceID) { _, _ in syncAmbience() }
         .onChange(of: ambienceOnlyRunning) { _, _ in syncAmbience() }
-        .onChange(of: store.isUnlocked) { _, _ in syncAmbience() }
+        .onChange(of: store.isUnlocked) { _, _ in
+            syncAmbience()
+            syncRemoteServer()
+        }
+        .onChange(of: remoteEnabled) { _, _ in syncRemoteServer() }
         .onChange(of: ambienceVolume) { _, newValue in AmbienceEngine.shared.volume = Float(newValue) }
         .onChange(of: effectiveSound) { _, newValue in model.soundID = newValue }
         .onChange(of: volume) { _, newValue in AudioEngine.shared.volume = Float(newValue) }
@@ -140,6 +164,19 @@ struct ContentView: View {
         Label("Tap to start or stop", systemImage: "hand.tap")
         Label("Hold 1 second to reset", systemImage: "arrow.counterclockwise")
         Label("Gear, top right: settings", systemImage: "gearshape")
+    }
+
+    /// The clock accepts a Bluetooth remote while "Allow a remote" is on and the unlock is owned.
+    private func syncRemoteServer() {
+        RemoteServer.shared.setEnabled(remoteEnabled && store.isUnlocked)
+    }
+
+    /// This device becomes a remote: the local clock, crowd and Bluetooth clock side stop.
+    private func enterRemoteMode() {
+        model.stop()
+        AmbienceEngine.shared.stop()
+        RemoteServer.shared.setEnabled(false)
+        remoteMode = true
     }
 
     /// Keeps the display on while a game is in progress (running, or paused mid-game).

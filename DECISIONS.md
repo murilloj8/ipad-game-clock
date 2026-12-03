@@ -221,3 +221,26 @@ Second round (3 Dec 2026), with these choices:
 - **Resizable iPad windows**: `UIRequiresFullScreen` removed, so Split View, Slide Over and Stage Manager
   work. (The app target's script sandboxing is off so the strip phase can delete from the bundle.)
 
+## Bluetooth remote (3 Dec 2026)
+
+A second iPhone or iPad can control the clock. Choices:
+
+- **Bluetooth Low Energy only (Core Bluetooth)**, so it works with Wi-Fi off and no network. Peer-to-peer
+  Wi-Fi (Network framework) was the alternative: longer range and testable in the simulator, but it needs
+  Wi-Fi switched on. MultipeerConnectivity was ruled out because it no longer uses Bluetooth.
+- **Same app, Remote mode** (Settings → Remote → Use this device as a remote), not a second app.
+- **All controls**: start/stop, reset (1-second hold, like on the clock), period length, buzzer sound,
+  volume and test, crowd noise and digit color.
+- **Part of the unlock, one remote at a time.** Only the clock needs the unlock. Pairing is a 4-digit
+  code shown on the clock; the newest remote with the code replaces the previous one; a new code unpairs;
+  5 wrong codes lock pairing for 30 s (10,000 codes would then take about 16 hours to try). The link is
+  not encrypted: someone with a Bluetooth sniffer at the game could read the code. Acceptable for a game
+  clock; iOS pairing with encrypted characteristics is the upgrade path if that ever matters.
+- **The clock stays the authority.** The remote sends commands; the clock applies them with the same rules
+  as its settings (no time change while running, 1 s–99:59, hidden moods refused) and writes settings to
+  UserDefaults, so `@AppStorage` updates the clock's screen and sounds. State is 17 bytes so it fits the
+  smallest BLE packet.
+- **Bluetooth permission** is asked only when "Allow a remote" or Remote mode is first used, not at launch.
+  The privacy manifest and "Data Not Collected" don't change: nothing leaves the two devices.
+- **App Review** needs two devices to see it working; say so in the review notes, with a short video.
+- Not tested yet: the radio link itself (the simulator has no Bluetooth). Needs two real devices.

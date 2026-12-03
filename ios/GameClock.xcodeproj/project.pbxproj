@@ -301,6 +301,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Game Clock";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Game Clock uses Bluetooth to connect a second iPhone or iPad as a remote control. Nothing is sent anywhere else.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -333,6 +334,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Game Clock";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Game Clock uses Bluetooth to connect a second iPhone or iPad as a remote control. Nothing is sent anywhere else.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
