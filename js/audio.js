@@ -19,6 +19,9 @@ export const SOUND_IDS = SOUNDS.map((s) => s.id);
 
 const Ctx = globalThis.AudioContext || globalThis.webkitAudioContext;
 
+/** Previews in settings stop after this many seconds (with a short fade). */
+export const PREVIEW_SECONDS = 5;
+
 export class AudioEngine {
   constructor(sounds = SOUNDS) {
     this.sounds = sounds;
@@ -87,22 +90,46 @@ export class AudioEngine {
 
   /** Play a sound by id. Falls back to synthesis if the file is unavailable. */
   play(id) {
+    return this.#play(id, null);
+  }
+
+  /** A settings preview: the sound, cut to at most PREVIEW_SECONDS with a short fade. */
+  preview(id) {
+    return this.#play(id, PREVIEW_SECONDS);
+  }
+
+  #play(id, maxSeconds) {
     if (!this.ctx) this.unlock();
     if (!this.ctx) return 'none';
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     this.stopAll();
+    const t0 = this.ctx.currentTime + 0.01;
+    let out = this.master;
+    if (maxSeconds) {
+      out = this.ctx.createGain();
+      const fade = 0.4;
+      out.gain.setValueAtTime(1, t0 + maxSeconds - fade);
+      out.gain.linearRampToValueAtTime(0, t0 + maxSeconds);
+      out.connect(this.master);
+    }
+    let kind;
     const buf = this.buffers.get(id);
     if (buf) {
       const src = this.ctx.createBufferSource();
       src.buffer = buf;
-      src.connect(this.master);
-      src.start(this.ctx.currentTime + 0.01);
+      src.connect(out);
+      src.start(t0);
       this.current.push(src);
-      return 'file';
+      kind = 'file';
+    } else {
+      const synth = SYNTHS[id] ?? SYNTHS.buzzer;
+      this.current.push(...synth(this.ctx, out, t0));
+      kind = 'synth';
     }
-    const synth = SYNTHS[id] ?? SYNTHS.buzzer;
-    this.current.push(...synth(this.ctx, this.master, this.ctx.currentTime + 0.01));
-    return 'synth';
+    if (maxSeconds) {
+      for (const n of this.current) { try { n.stop(t0 + maxSeconds); } catch { /* already scheduled */ } }
+    }
+    return kind;
   }
 }
 

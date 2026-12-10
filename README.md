@@ -15,7 +15,8 @@ there's a native SwiftUI version for iPad and iPhone in [`ios/`](ios/README.md).
 - Gear button (top-right) opens settings with three tabs:
   - **Game**: Start/Stop/Reset, 8/10/12/20 min presets plus your last custom time, and minute/second
     pickers that apply as soon as you choose (no Set button). The time is locked while the clock runs
-  - **Sound**: buzzer (11 sounds in one dropdown, with preview and volume) and crowd noise
+  - **Sound**: buzzer (11 sounds in one dropdown, with a preview of up to 5 seconds, and volume) and
+    crowd noise (picking a crowd plays a 5-second sample)
   - **Display**: digit color (6 presets + custom)
 - Buzzer plays once at 0.0 and the digits flash. If a sound file can't load, a synthesized buzzer plays
   instead
@@ -23,8 +24,8 @@ there's a native SwiftUI version for iPad and iPhone in [`ios/`](ios/README.md).
 - **Crowd ambience** to simulate game pressure, with an on/off switch and its own volume: *Excited
   crowd*, *Bored crowd*, *“D-Fence” chant* (opposing fans chanting De-fense! with claps) and
   *Aggressive crowd* (booing, yelling). Each is a looping crowd bed plus randomly timed cheers, boos,
-  whistles and sneaker squeaks, so it doesn't sound like a loop. It can play continuously or only while
-  the clock runs, and it ducks when the buzzer sounds
+  whistles and sneaker squeaks, so it doesn't sound like a loop. It plays only while the clock runs
+  (fading out in under a second when it stops) and ducks when the buzzer sounds
 - Keeps the screen on while a game is running or paused (wake lock plus a keep-awake video on iPad),
   and works fully offline after the first visit
 - Settings are saved on the device

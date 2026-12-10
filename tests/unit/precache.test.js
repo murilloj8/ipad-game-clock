@@ -38,11 +38,11 @@ describe('settings validation', () => {
   it('keeps valid values', () => {
     const v = validate({
       color: '#00FF00', volume: 0.5, durationMs: 480000, sound: 'goat',
-      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, ambienceOnlyRunning: true, lastCustomMs: null,
+      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, lastCustomMs: null,
     }, ['buzzer', 'goat']);
     expect(v).toEqual({
       color: '#00ff00', volume: 0.5, durationMs: 480000, sound: 'goat',
-      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, ambienceOnlyRunning: true, lastCustomMs: null,
+      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, lastCustomMs: null,
     });
   });
   it('rejects unknown sounds', () => {
@@ -52,10 +52,14 @@ describe('settings validation', () => {
 
 describe('ambience settings', () => {
   it('defaults to off, excited crowd, 50 %', () => {
-    expect(DEFAULTS).toMatchObject({ ambienceOn: false, ambience: 'excited', ambienceVolume: 0.5, ambienceOnlyRunning: false });
+    expect(DEFAULTS).toMatchObject({ ambienceOn: false, ambience: 'excited', ambienceVolume: 0.5 });
   });
   it('rejects bad ambience values', () => {
-    const v = validate({ ambienceOn: 'yes', ambience: 'riot', ambienceVolume: 2, ambienceOnlyRunning: 1 });
-    expect(v).toMatchObject({ ambienceOn: false, ambience: 'excited', ambienceVolume: 0.5, ambienceOnlyRunning: false });
+    const v = validate({ ambienceOn: 'yes', ambience: 'riot', ambienceVolume: 2 });
+    expect(v).toMatchObject({ ambienceOn: false, ambience: 'excited', ambienceVolume: 0.5 });
+  });
+  it('drops the old "only while running" setting (the crowd now always plays only while running)', () => {
+    expect(DEFAULTS).not.toHaveProperty('ambienceOnlyRunning');
+    expect(validate({ ambienceOn: true, ambienceOnlyRunning: false })).not.toHaveProperty('ambienceOnlyRunning');
   });
 });

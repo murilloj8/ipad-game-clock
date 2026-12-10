@@ -4,7 +4,7 @@ A native version of the web clock with the same features, behavior and sound fil
 as a folder reference). It runs on iPad and iPhone. It is being prepared for the App Store (see
 `DECISIONS.md` → App Store preparation); until then you install it on your own device from Xcode.
 
-**Build status:** builds with Xcode 27.2 and passes its 42 unit tests on the iPhone 17 simulator (iOS 27.2).
+**Build status:** builds with Xcode 27.2 and passes its 48 unit tests on the iPhone 17 simulator (iOS 27.2).
 
 ## What's inside
 
@@ -18,21 +18,21 @@ as a folder reference). It runs on iPad and iPhone. It is being prepared for the
 | `GameClock/ExternalDisplay.swift` | Clock-only scene on a TV or projector (AirPlay or cable); the device keeps the controls |
 | `GameClock/Remote/` | Bluetooth remote: message format and pairing (`RemoteProtocol`), clock side (`RemoteServer`, `RemoteCommandHandler`), remote side (`RemoteClient`, `RemoteView`) |
 | `GameClock/Store.swift` | One-time "Unlock everything" purchase (StoreKit 2) with Restore; what stays free |
-| `GameClock/SettingsView.swift` | Time presets and custom entry, Start/Stop/Reset, colors, buzzer list with ▶ preview, volume |
+| `GameClock/SettingsView.swift` | Time presets and custom entry, Start/Stop/Reset, colors, buzzer list with ▶ preview, volume; previews are 5 s max, and picking a crowd plays a 5-second sample |
 | `GameClock/AmbienceEngine.swift` | Crowd ambience (same scenarios and files as the web app) |
 | `GameClock/AudioEngine.swift` | `AVAudioSession(.playback)`, `AVAudioPlayer` + `prepareToPlay`, synthesized buzzer fallback |
 | `GameClock/PrivacyInfo.xcprivacy` | Privacy manifest: no tracking, no collected data; UserDefaults read for the app's own settings (CA92.1) |
 | `GameClockTests/TimerModelTests.swift` | XCTest suite mirroring `tests/unit/timer.test.js` |
 | `GameClockTests/AppStoreReadinessTests.swift` | Purchase, refund and restore lookup against the local StoreKit file; chant stripping; TV scene; spoken time |
 | `GameClockTests/RemoteTests.swift` | Remote message round trips and sizes, code pairing and lockout, commands applied with the clock's rules |
-| `GameClockTests/GameClock.storekit` | Local StoreKit test product (`com.example.gameclock.unlock`, $0.99); the scheme uses it when you Run from Xcode |
+| `GameClockTests/GameClock.storekit` | Local StoreKit test product (`com.murillo.gameclock.unlock`, $0.99); the scheme uses it when you Run from Xcode |
 
 Settings are stored with `@AppStorage`. The status bar and home indicator are hidden
 (`statusBarHidden`, `persistentSystemOverlays(.hidden)`), and `isIdleTimerDisabled` keeps the screen on
 while the clock runs or is paused. It's re-applied whenever the app becomes active.
 
 For layout checks and screenshots, Debug builds accept launch arguments:
-`xcrun simctl launch <device> com.example.gameclock -openSettings sound` opens settings on a tab (`game`,
+`xcrun simctl launch <device> com.murillo.gameclock -openSettings sound` opens settings on a tab (`game`,
 `sound`, `display` or `remote`), `-forceUnlocked YES` shows the unlocked app, `-seenHint NO` shows the first-run
 hint again, and `-remoteMode YES -remoteDemo YES` shows the remote's controls with sample values (no clock needed).
 

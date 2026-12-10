@@ -133,7 +133,6 @@ final class RemoteClient: NSObject {
         case .setSound(let i): s.soundIndex = i
         case .setAmbience(let i): s.ambienceIndex = i
         case .setAmbienceOn(let on): s.ambienceOn = on
-        case .setAmbienceOnlyRunning(let on): s.ambienceOnlyRunning = on
         case .setColor(let rgb): s.colorRGB = rgb
         case .hello, .toggle, .reset, .testBuzzer, .setDuration: break // wait for the clock
         }

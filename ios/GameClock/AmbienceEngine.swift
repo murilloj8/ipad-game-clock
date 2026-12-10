@@ -87,6 +87,12 @@ final class AmbienceEngine {
     }
 
     private var bed: AVAudioPlayer?
+    private var previewPlayers: [AVAudioPlayer] = []
+    private var previewToken = 0
+
+    /// Mood previews in settings last at most this long.
+    static let previewSeconds: Double = 5
+    var isPreviewing: Bool { !previewPlayers.isEmpty }
     private var oneShots: [AVAudioPlayer] = []
     private var generation = 0 // bumps on every start/stop so stale timers do nothing
     private var duckFactor: Float = 1
@@ -107,6 +113,7 @@ final class AmbienceEngine {
     }
 
     func start() {
+        stopPreview()
         guard !isPlaying else { return }
         isPlaying = true
         startSession()
@@ -116,6 +123,48 @@ final class AmbienceEngine {
         guard isPlaying else { return }
         isPlaying = false
         stopSession()
+    }
+
+    /// Plays a mood for up to 5 s: its crowd bed plus one typical event (a cheer, a boo…),
+    /// fading out at the end. Skipped while the live crowd plays, which already switches mood.
+    func preview(_ id: String) {
+        guard !isPlaying, let sc = AmbienceCatalog.available.first(where: { $0.id == id }) else { return }
+        stopPreview()
+        previewToken += 1
+        let token = previewToken
+        if let p = player(sc.bed) {
+            p.currentTime = Double.random(in: 0..<max(0.1, p.duration - Self.previewSeconds))
+            p.volume = 0
+            p.play()
+            p.setVolume(sc.bedGain * level, fadeDuration: 0.3)
+            previewPlayers.append(p)
+        }
+        if let track = sc.tracks.first {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in
+                guard let self, self.previewToken == token,
+                      let name = track.files.randomElement(), let p = self.player(name) else { return }
+                p.volume = track.gain * self.level
+                p.play()
+                self.previewPlayers.append(p)
+            }
+        }
+        let fade = 0.6
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.previewSeconds - fade) { [weak self] in
+            guard let self, self.previewToken == token else { return }
+            self.previewPlayers.forEach { $0.setVolume(0, fadeDuration: fade) }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.previewSeconds) { [weak self] in
+            guard let self, self.previewToken == token else { return }
+            self.stopPreview()
+        }
+    }
+
+    func stopPreview() {
+        previewToken += 1
+        let players = previewPlayers
+        previewPlayers = []
+        players.forEach { $0.setVolume(0, fadeDuration: 0.15) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { players.forEach { $0.stop() } }
     }
 
     /// After a phone call, Siri or an alarm, iOS has stopped the players; start the crowd again.

@@ -30,7 +30,6 @@ export const DEFAULTS = Object.freeze({
   ambienceOn: false,
   ambience: 'excited',
   ambienceVolume: 0.5,
-  ambienceOnlyRunning: false,
   lastCustomMs: null, // last custom period length, shown as an extra preset button
 });
 
@@ -54,7 +53,6 @@ export function validate(raw, soundIds = null) {
   if (typeof raw.ambienceVolume === 'number' && raw.ambienceVolume >= 0 && raw.ambienceVolume <= 1) {
     s.ambienceVolume = raw.ambienceVolume;
   }
-  if (typeof raw.ambienceOnlyRunning === 'boolean') s.ambienceOnlyRunning = raw.ambienceOnlyRunning;
   if (isCustomDuration(raw.lastCustomMs)) s.lastCustomMs = raw.lastCustomMs;
   return s;
 }

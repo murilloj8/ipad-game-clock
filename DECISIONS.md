@@ -158,8 +158,8 @@ Auto-Lock → Never**. Low Power Mode can shorten Auto-Lock.
 - **Off by default**, so nobody is surprised by crowd noise. When it's turned on, the setting is saved,
   but audio starts only at the first tap after launch, because browsers block sound until the user
   interacts.
-- **Plays continuously by default** (crowds don't go quiet at timeouts). "Only while the clock is running"
-  is an option.
+- ~~Plays continuously by default~~ **Plays only while the clock runs** (changed 10 Dec 2026, see
+  "Sound updates" below).
 - **Separate volume** from the buzzer. The crowd ducks to 30 % for 2.5 s when the buzzer sounds, so the
   buzzer is always heard.
 - **Bed + random events instead of long recordings.** Each scenario is a 24 s seamless loop plus 2–4
@@ -244,3 +244,23 @@ A second iPhone or iPad can control the clock. Choices:
   The privacy manifest and "Data Not Collected" don't change: nothing leaves the two devices.
 - **App Review** needs two devices to see it working; say so in the review notes, with a short video.
 - Not tested yet: the radio link itself (the simulator has no Bluetooth). Needs two real devices.
+
+## Sound updates (10 Dec 2026)
+
+In both the iOS app and the web clock:
+
+- **Crowd noise plays only while the clock runs.** The "Only while the clock is running" option is gone:
+  there's no use for crowd noise while the clock is stopped. It fades out in 0.8 s when the clock stops
+  or reaches 0.0 (the buzzer still cuts through). A saved value of the old setting is ignored. The
+  Bluetooth remote's command and state bit for it were removed too (no app has shipped, so the message
+  version stays 1).
+- **Previews in settings last at most 5 seconds**, with a short fade (0.4 s buzzer, 0.6 s crowd). All
+  current buzzers are already shorter (longest: sad trombone, 4.7 s), so this mostly limits crowd
+  samples and any longer sound added later. The buzzer at 0.0 always plays in full. "Sound the buzzer on
+  the clock" from the remote is also a 5-second preview.
+- **Crowd preview on mood change** (no ▶ button, by choice): picking a crowd plays its bed plus one
+  typical event (cheer, boo…) 0.7 s in. No preview while the live crowd is playing, since picking a mood
+  then switches the live crowd. Starting the clock ends a preview.
+- **On the Bluetooth remote, previews play on the remote itself**, at the clock's volume settings, so
+  the gym hears nothing.
+- The test purchase file now uses `com.murillo.gameclock.unlock`, to match the bundle ID set in Xcode.

@@ -33,7 +33,8 @@ final class StoreTests: XCTestCase {
     func testProductMatchesTheBundleID() async {
         let store = Store(listen: false)
         await store.loadProduct()
-        XCTAssertEqual(Store.unlockProductID, "com.example.gameclock.unlock")
+        // The product ID follows the bundle ID; GameClock.storekit must use the same one.
+        XCTAssertEqual(Store.unlockProductID, (Bundle.main.bundleIdentifier ?? "") + ".unlock")
         XCTAssertEqual(store.product?.id, Store.unlockProductID)
         XCTAssertEqual(store.product?.type, .nonConsumable)
         XCTAssertEqual(store.product?.price, Decimal(string: "0.99"))

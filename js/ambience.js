@@ -78,6 +78,8 @@ export function nextDelayMs([min, max], rng = Math.random) {
 }
 
 const FADE = 0.8; // seconds
+/** Mood previews in settings last at most this many seconds. */
+export const AMBIENCE_PREVIEW_SECONDS = 5;
 
 export class AmbienceEngine {
   /** @param {() => AudioContext|null} getContext shared context from AudioEngine */
@@ -89,6 +91,7 @@ export class AmbienceEngine {
     this.volume = 0.5;
     this.playing = false;
     this.session = null; // { gain, nodes:Set, timers:Set, id }
+    this.previewSession = null; // same shape, for a settings preview
     this.output = null;
   }
 
@@ -122,6 +125,7 @@ export class AmbienceEngine {
   }
 
   start() {
+    this.stopPreview();
     if (this.playing) return;
     this.playing = true;
     this.#startSession();
@@ -131,6 +135,72 @@ export class AmbienceEngine {
     if (!this.playing) return;
     this.playing = false;
     this.#endSession();
+  }
+
+  get previewing() { return !!this.previewSession; }
+
+  /**
+   * Play a mood for up to 5 s: its crowd bed plus one typical event (a cheer, a boo…), fading out
+   * at the end. Skipped while the live crowd plays, which already switches mood when picked.
+   */
+  preview(id) {
+    const ctx = this.getContext();
+    const sc = AMBIENCE_SCENARIOS.find((s) => s.id === id);
+    if (!ctx || !sc || this.playing) return false;
+    this.stopPreview();
+    const t = ctx.currentTime;
+    const end = t + AMBIENCE_PREVIEW_SECONDS;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + 0.3);
+    gain.gain.setValueAtTime(1, end - 0.6);
+    gain.gain.linearRampToValueAtTime(0, end);
+    gain.connect(this.#ensureOutput(ctx));
+    const session = { gain, nodes: new Set(), timers: new Set(), id };
+    this.previewSession = session;
+    const live = () => this.previewSession === session;
+    const play = (buf, level, delay = 0, offset = 0) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const g = ctx.createGain();
+      g.gain.value = level;
+      src.connect(g); g.connect(gain);
+      src.start(ctx.currentTime + delay, offset);
+      src.stop(end);
+      session.nodes.add(src);
+      return src;
+    };
+    this.#load(sc.bed.file).then((buf) => {
+      if (!live()) return;
+      const b = buf ?? murmurBuffer(ctx);
+      const bed = play(b, sc.bed.gain, 0, Math.random() * Math.max(0, b.duration - AMBIENCE_PREVIEW_SECONDS));
+      bed.loop = true;
+    });
+    const track = sc.tracks[0];
+    const file = track.files[Math.floor(Math.random() * track.files.length)];
+    this.#load(file).then((buf) => {
+      if (!live() || !buf) return;
+      // one typical event about 0.7 s in, under the same fade as the bed
+      play(buf, track.gain, Math.max(0, t + 0.7 - ctx.currentTime));
+    });
+    const timer = setTimeout(() => { if (live()) this.stopPreview(); }, AMBIENCE_PREVIEW_SECONDS * 1000 + 100);
+    session.timers.add(timer);
+    return true;
+  }
+
+  stopPreview() {
+    const session = this.previewSession;
+    this.previewSession = null;
+    if (!session) return;
+    session.timers.forEach(clearTimeout);
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    session.gain.gain.cancelScheduledValues(t);
+    session.gain.gain.setValueAtTime(session.gain.gain.value, t);
+    session.gain.gain.linearRampToValueAtTime(0, t + 0.15);
+    for (const n of session.nodes) { try { n.stop(t + 0.2); } catch { /* already stopped */ } }
+    setTimeout(() => session.gain.disconnect(), 400);
   }
 
   /** Temporarily lower the crowd (e.g. so the buzzer cuts through). */

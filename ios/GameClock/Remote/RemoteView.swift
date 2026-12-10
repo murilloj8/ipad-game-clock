@@ -253,7 +253,10 @@ private struct RemoteControls: View {
         Section("Buzzer") {
             Picker("Sound", selection: Binding(
                 get: { Int(state.soundIndex) },
-                set: { client.send(.setSound(index: UInt8($0))) }
+                set: { i in
+                    client.send(.setSound(index: UInt8(i)))
+                    previewOnRemote(sound: SoundCatalog.all[i].id)
+                }
             )) {
                 ForEach(SoundCatalog.all.indices, id: \.self) { Text(SoundCatalog.all[$0].name).tag($0) }
             }
@@ -265,7 +268,7 @@ private struct RemoteControls: View {
     }
 
     private var crowdSection: some View {
-        Section("Crowd noise") {
+        Section {
             Toggle("Play crowd noise", isOn: Binding(
                 get: { state.ambienceOn },
                 set: { client.send(.setAmbienceOn($0)) }
@@ -273,7 +276,10 @@ private struct RemoteControls: View {
             .font(.headline)
             Picker("Crowd", selection: Binding(
                 get: { Int(state.ambienceIndex) },
-                set: { client.send(.setAmbience(index: UInt8($0))) }
+                set: { i in
+                    client.send(.setAmbience(index: UInt8(i)))
+                    previewOnRemote(mood: AmbienceCatalog.all[i].id)
+                }
             )) {
                 ForEach(AmbienceCatalog.available) { mood in
                     if let i = AmbienceCatalog.all.firstIndex(where: { $0.id == mood.id }) {
@@ -284,11 +290,22 @@ private struct RemoteControls: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             volumeSlider(state.ambienceVolume, label: "Crowd volume") { .setAmbienceVolume(percent: $0) }
-            Toggle("Only while the clock is running", isOn: Binding(
-                get: { state.ambienceOnlyRunning },
-                set: { client.send(.setAmbienceOnlyRunning($0)) }
-            ))
+        } header: {
+            Text("Crowd noise")
+        } footer: {
+            Text("Plays only while the clock is running. Picking a sound or a crowd plays a 5-second sample on this device.")
         }
+    }
+
+    /// Previews play on the remote itself, at the clock's volume, so the gym hears nothing.
+    private func previewOnRemote(sound id: String) {
+        AudioEngine.shared.volume = Float(state.volume) / 100
+        AudioEngine.shared.preview(id)
+    }
+
+    private func previewOnRemote(mood id: String) {
+        AmbienceEngine.shared.volume = Float(state.ambienceVolume) / 100
+        AmbienceEngine.shared.preview(id)
     }
 
     private var colorSection: some View {

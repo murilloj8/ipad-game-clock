@@ -20,7 +20,7 @@ const els = {
   timeControls: $('time-controls'), timeLock: $('time-lock'), ambGroup: $('amb-group'), ambDesc: $('amb-desc'),
   volume: $('volume'), volumeOut: $('volume-out'), tip: $('tip'), tipOk: $('tip-ok'),
   ambOn: $('amb-on'), ambList: $('amb-list'), ambVolume: $('amb-volume'), ambVolumeOut: $('amb-volume-out'),
-  ambRunning: $('amb-running'), awake: $('awake-status'),
+  awake: $('awake-status'),
 };
 
 const settings = loadSettings(SOUND_IDS);
@@ -300,11 +300,11 @@ els.sound.addEventListener('change', () => {
   settings.sound = els.sound.value;
   saveSettings(settings);
   unlockAudio();
-  audio.play(settings.sound); // hear the choice right away
+  audio.preview(settings.sound); // hear the choice right away (5 s max)
 });
 els.soundPlay.addEventListener('click', () => {
   unlockAudio();
-  audio.play(settings.sound);
+  audio.preview(settings.sound);
 });
 
 // volume
@@ -318,9 +318,9 @@ els.volume.addEventListener('input', () => {
 });
 els.volume.addEventListener('change', () => saveSettings(settings));
 
-// crowd ambience
+// crowd ambience: plays only while the clock runs, fading out in under a second when it stops
 function syncAmbience() {
-  const want = settings.ambienceOn && !!audio.ctx && (!settings.ambienceOnlyRunning || timer.running);
+  const want = settings.ambienceOn && !!audio.ctx && timer.running;
   if (want) ambience.start(); else ambience.stop();
   els.ambGroup.classList.toggle('off', !settings.ambienceOn);
   for (const b of els.ambList.children) {
@@ -351,6 +351,7 @@ for (const sc of AMBIENCE_SCENARIOS) {
     ambience.setScenario(sc.id);
     showScenario();
     unlockAudio();
+    ambience.preview(sc.id); // a 5-second sample (the live crowd switches instead while running)
   });
   els.ambList.appendChild(b);
 }
@@ -364,12 +365,6 @@ els.ambVolume.addEventListener('input', () => {
   showAmbVolume();
 });
 els.ambVolume.addEventListener('change', () => saveSettings(settings));
-els.ambRunning.checked = settings.ambienceOnlyRunning;
-els.ambRunning.addEventListener('change', () => {
-  settings.ambienceOnlyRunning = els.ambRunning.checked;
-  saveSettings(settings);
-  unlockAudio();
-});
 
 // ---------------------------------------------------------------- keep the screen on
 // The display stays on while a game is in progress: running, or paused mid-game (timeouts).

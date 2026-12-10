@@ -9,7 +9,7 @@ final class RemoteProtocolTests: XCTestCase {
             .hello(code: 0), .hello(code: 9_999), .toggle, .reset, .testBuzzer,
             .setDuration(ms: 12 * 60_000), .setDuration(ms: 5_999_000), .setVolume(percent: 0), .setVolume(percent: 100),
             .setSound(index: 10), .setAmbienceOn(true), .setAmbienceOn(false), .setAmbience(index: 3),
-            .setAmbienceVolume(percent: 55), .setAmbienceOnlyRunning(true), .setColor(rgb: 0x19e6ff),
+            .setAmbienceVolume(percent: 55), .setColor(rgb: 0x19e6ff),
         ]
         for command in commands {
             XCTAssertEqual(RemoteCommand(data: command.data), command)
@@ -22,6 +22,7 @@ final class RemoteProtocolTests: XCTestCase {
         XCTAssertNil(RemoteCommand(data: Data([RemoteLink.version])))
         XCTAssertNil(RemoteCommand(data: Data([RemoteLink.version, 0x05, 1, 2])), "truncated duration")
         XCTAssertNil(RemoteCommand(data: Data([RemoteLink.version, 0xEE])), "unknown command")
+        XCTAssertNil(RemoteCommand(data: Data([RemoteLink.version, 0x0B, 1])), "the removed only-while-running command")
         XCTAssertNil(RemoteCommand(data: Data([RemoteLink.version &+ 1, 0x02])), "other version")
     }
 
@@ -30,7 +31,6 @@ final class RemoteProtocolTests: XCTestCase {
         s.paired = true
         s.running = true
         s.ambienceOn = true
-        s.ambienceOnlyRunning = true
         s.remainingMs = 59_900
         s.durationMs = 5_999_000
         s.volume = 35
@@ -182,7 +182,6 @@ final class RemoteCommandHandlerTests: XCTestCase {
         handler.apply(.setAmbienceOn(true))
         handler.apply(.setAmbience(index: 1))
         handler.apply(.setAmbienceVolume(percent: 70))
-        handler.apply(.setAmbienceOnlyRunning(true))
         handler.apply(.setColor(rgb: 0x2bff4a))
 
         XCTAssertEqual(defaults.double(forKey: SettingsKey.volume), 0.4, accuracy: 0.0001)
@@ -190,7 +189,6 @@ final class RemoteCommandHandlerTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: SettingsKey.ambienceOn))
         XCTAssertEqual(defaults.string(forKey: SettingsKey.ambience), "bored")
         XCTAssertEqual(defaults.double(forKey: SettingsKey.ambienceVolume), 0.7, accuracy: 0.0001)
-        XCTAssertTrue(defaults.bool(forKey: SettingsKey.ambienceOnlyRunning))
         XCTAssertEqual(defaults.string(forKey: SettingsKey.color), "#2bff4a")
 
         let s = handler.state(paired: true)
@@ -199,7 +197,6 @@ final class RemoteCommandHandlerTests: XCTestCase {
         XCTAssertTrue(s.ambienceOn)
         XCTAssertEqual(s.ambienceIndex, 1)
         XCTAssertEqual(s.ambienceVolume, 70)
-        XCTAssertTrue(s.ambienceOnlyRunning)
         XCTAssertEqual(s.colorRGB, 0x2bff4a)
     }
 
@@ -230,7 +227,7 @@ final class RemoteCommandHandlerTests: XCTestCase {
         var local = handler.state(paired: true)
         let commands: [RemoteCommand] = [.setVolume(percent: 15), .setSound(index: 4), .setAmbienceOn(true),
                                          .setAmbience(index: 3), .setAmbienceVolume(percent: 25),
-                                         .setAmbienceOnlyRunning(true), .setColor(rgb: 0xffb000)]
+                                         .setColor(rgb: 0xffb000)]
         for c in commands {
             RemoteClient.preview(c, on: &local)
             handler.apply(c)

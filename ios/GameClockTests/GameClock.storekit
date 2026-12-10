@@ -23,7 +23,7 @@
           "locale": "en_US"
         }
       ],
-      "productID": "com.example.gameclock.unlock",
+      "productID": "com.murillo.gameclock.unlock",
       "referenceName": "Unlock Everything",
       "type": "NonConsumable"
     }

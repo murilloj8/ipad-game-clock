@@ -94,8 +94,9 @@ test('settings open on the Game tab and the tabs switch sections', async ({ page
 test('buzzer chooser: dropdown, preview, and it is the sound that plays', async ({ page }) => {
   await page.evaluate(() => {
     window.__plays = [];
-    const orig = window.gameClock.audio.play.bind(window.gameClock.audio);
-    window.gameClock.audio.play = (id) => { window.__plays.push(id); return orig(id); };
+    // settings play a 5-second preview, not the full sound
+    const orig = window.gameClock.audio.preview.bind(window.gameClock.audio);
+    window.gameClock.audio.preview = (id) => { window.__plays.push(id); return orig(id); };
   });
   await openTab(page, 'sound');
   await expect(page.locator('#sound option')).toHaveCount(11);
@@ -182,6 +183,7 @@ test('digit color persists after reload', async ({ page }) => {
 test('reaches exactly 0.0, buzzes once and flashes', async ({ page }) => {
   await page.evaluate(() => {
     window.__plays = [];
+    // the buzzer at 0.0 plays in full (play), never as a 5-second preview
     const orig = window.gameClock.audio.play.bind(window.gameClock.audio);
     window.gameClock.audio.play = (id) => { window.__plays.push(id); return orig(id); };
   });

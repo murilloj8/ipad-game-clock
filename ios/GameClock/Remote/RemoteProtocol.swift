@@ -27,7 +27,6 @@ enum RemoteCommand: Equatable {
     case setAmbienceOn(Bool)
     case setAmbience(index: UInt8)
     case setAmbienceVolume(percent: UInt8)
-    case setAmbienceOnlyRunning(Bool)
     case setColor(rgb: UInt32)
 
     var data: Data {
@@ -43,7 +42,6 @@ enum RemoteCommand: Equatable {
         case .setAmbienceOn(let on): d.append(contentsOf: [0x08, on ? 1 : 0])
         case .setAmbience(let i): d.append(contentsOf: [0x09, i])
         case .setAmbienceVolume(let p): d.append(contentsOf: [0x0A, p])
-        case .setAmbienceOnlyRunning(let on): d.append(contentsOf: [0x0B, on ? 1 : 0])
         case .setColor(let rgb): d.append(contentsOf: [0x0C, UInt8(rgb >> 16 & 0xff), UInt8(rgb >> 8 & 0xff), UInt8(rgb & 0xff)])
         }
         return d
@@ -68,7 +66,6 @@ enum RemoteCommand: Equatable {
         case 0x08: guard let v = byte(2) else { return nil }; self = .setAmbienceOn(v != 0)
         case 0x09: guard let v = byte(2) else { return nil }; self = .setAmbience(index: v)
         case 0x0A: guard let v = byte(2) else { return nil }; self = .setAmbienceVolume(percent: v)
-        case 0x0B: guard let v = byte(2) else { return nil }; self = .setAmbienceOnlyRunning(v != 0)
         case 0x0C:
             guard b.count >= 5 else { return nil }
             self = .setColor(rgb: UInt32(b[2]) << 16 | UInt32(b[3]) << 8 | UInt32(b[4]))
@@ -93,7 +90,6 @@ struct RemoteState: Equatable {
     var paused = false
     var expired = false
     var ambienceOn = false
-    var ambienceOnlyRunning = false
     var remainingMs: UInt32 = 12 * 60_000
     var durationMs: UInt32 = 12 * 60_000
     var volume: UInt8 = 90
@@ -104,7 +100,7 @@ struct RemoteState: Equatable {
 
     var data: Data {
         var flags: UInt8 = 0
-        for (bit, on) in [paired, running, paused, expired, ambienceOn, ambienceOnlyRunning].enumerated() where on {
+        for (bit, on) in [paired, running, paused, expired, ambienceOn].enumerated() where on {
             flags |= 1 << UInt8(bit)
         }
         var d = Data([RemoteLink.version, flags])
@@ -127,7 +123,6 @@ struct RemoteState: Equatable {
         paused = f & 4 != 0
         expired = f & 8 != 0
         ambienceOn = f & 16 != 0
-        ambienceOnlyRunning = f & 32 != 0
         remainingMs = UInt32(b[2]) | UInt32(b[3]) << 8 | UInt32(b[4]) << 16 | UInt32(b[5]) << 24
         durationMs = UInt32(b[6]) | UInt32(b[7]) << 8 | UInt32(b[8]) << 16 | UInt32(b[9]) << 24
         volume = b[10]

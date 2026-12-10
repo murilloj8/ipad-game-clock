@@ -18,7 +18,7 @@ struct RemoteCommandHandler {
             model.reset()
         case .testBuzzer:
             guard !model.isRunning else { return } // never over a running game
-            AudioEngine.shared.play(string(SettingsKey.sound, FreeTier.soundID))
+            AudioEngine.shared.preview(string(SettingsKey.sound, FreeTier.soundID))
         case .setDuration(let ms):
             let value = Double(ms)
             // Same rules as settings: not while running, 1 s to 99:59, whole seconds.
@@ -41,8 +41,6 @@ struct RemoteCommandHandler {
             defaults.set(id, forKey: SettingsKey.ambience)
         case .setAmbienceVolume(let p):
             defaults.set(Double(min(p, 100)) / 100, forKey: SettingsKey.ambienceVolume)
-        case .setAmbienceOnlyRunning(let on):
-            defaults.set(on, forKey: SettingsKey.ambienceOnlyRunning)
         case .setColor(let rgb):
             defaults.set(String(format: "#%06x", rgb & 0xffffff), forKey: SettingsKey.color)
         }
@@ -59,7 +57,6 @@ struct RemoteCommandHandler {
         s.volume = percent(SettingsKey.volume, 0.9)
         s.ambienceVolume = percent(SettingsKey.ambienceVolume, 0.5)
         s.ambienceOn = defaults.bool(forKey: SettingsKey.ambienceOn)
-        s.ambienceOnlyRunning = defaults.bool(forKey: SettingsKey.ambienceOnlyRunning)
         let sound = string(SettingsKey.sound, FreeTier.soundID)
         s.soundIndex = UInt8(SoundCatalog.all.firstIndex { $0.id == sound } ?? 0)
         let mood = AmbienceCatalog.availableID(string(SettingsKey.ambience, "excited"))

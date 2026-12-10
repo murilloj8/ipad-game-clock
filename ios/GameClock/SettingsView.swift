@@ -22,7 +22,6 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.ambienceOn) private var ambienceOn = false
     @AppStorage(SettingsKey.ambience) private var ambienceID = "excited"
     @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
-    @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
     @AppStorage(SettingsKey.lastCustomMs) private var lastCustomMs = 0.0
     @AppStorage(SettingsKey.remoteEnabled) private var remoteEnabled = false
 
@@ -240,30 +239,39 @@ struct SettingsView: View {
     @ViewBuilder private var soundTab: some View {
         Section("Buzzer") {
             HStack {
-                Picker("Sound", selection: locked($soundID, free: FreeTier.soundID)) {
+                Picker("Sound", selection: Binding(
+                    get: { store.isUnlocked ? soundID : FreeTier.soundID },
+                    set: { id in
+                        guard store.isUnlocked else { return }
+                        soundID = id
+                        AudioEngine.shared.preview(id) // hear the choice right away (5 s max)
+                    }
+                )) {
                     ForEach(SoundCatalog.all) { Text($0.name).tag($0.id) }
                 }
                 .pickerStyle(.menu)
                 .disabled(!store.isUnlocked)
                 Button {
-                    AudioEngine.shared.play(store.isUnlocked ? soundID : FreeTier.soundID)
+                    AudioEngine.shared.preview(store.isUnlocked ? soundID : FreeTier.soundID)
                 } label: {
                     Image(systemName: "play.fill")
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel("Preview buzzer")
             }
-            .onChange(of: soundID) { _, id in AudioEngine.shared.play(id) } // hear the choice right away
             volumeRow(value: $volume, label: "Buzzer volume")
         }
 
-        Section("Crowd noise") {
+        Section {
             Toggle("Play crowd noise", isOn: locked($ambienceOn, free: false))
                 .font(.headline)
             Group {
                 Picker("Crowd", selection: Binding(
                     get: { AmbienceCatalog.availableID(ambienceID) },
-                    set: { ambienceID = $0 }
+                    set: { id in
+                        ambienceID = id
+                        AmbienceEngine.shared.preview(id) // a 5-second sample of the new mood
+                    }
                 )) {
                     ForEach(AmbienceCatalog.available) { Text(Self.shortNames[$0.id] ?? $0.name).tag($0.id) }
                 }
@@ -275,9 +283,12 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
                 volumeRow(value: $ambienceVolume, label: "Crowd volume")
-                Toggle("Only while the clock is running", isOn: $ambienceOnlyRunning)
             }
             .opacity(ambienceOn && store.isUnlocked ? 1 : 0.55)
+        } header: {
+            Text("Crowd noise")
+        } footer: {
+            Text("Plays only while the clock is running. Pick a crowd to hear a 5-second sample.")
         }
         .disabled(!store.isUnlocked)
     }

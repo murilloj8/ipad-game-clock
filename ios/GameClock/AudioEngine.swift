@@ -40,6 +40,11 @@ final class AudioEngine {
 
     private var gain: Float { volume * volume } // perceptual curve, same as web
 
+    /// Previews in settings stop after this long (with a short fade).
+    static let previewSeconds: Double = 5
+    /// Bumps on every play, so a preview's scheduled stop never cuts a later sound.
+    private var playToken = 0
+
     private init() {
         configureSession()
         loadPlayers()
@@ -130,6 +135,7 @@ final class AudioEngine {
     }
 
     func play(_ id: String) {
+        playToken += 1
         stopAll()
         if let player = players[id] {
             player.volume = gain
@@ -137,6 +143,22 @@ final class AudioEngine {
             if player.play() { return }
         }
         playSynth()
+    }
+
+    /// A settings preview: the sound, cut to at most `previewSeconds`.
+    func preview(_ id: String) {
+        play(id)
+        let token = playToken
+        let fade = 0.4
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.previewSeconds - fade) { [weak self] in
+            guard let self, self.playToken == token, let player = self.players[id], player.isPlaying else { return }
+            player.setVolume(0, fadeDuration: fade)
+            DispatchQueue.main.asyncAfter(deadline: .now() + fade) { [weak self] in
+                guard let self, self.playToken == token else { return }
+                player.stop()
+                player.volume = self.gain
+            }
+        }
     }
 
     func playSynth() {

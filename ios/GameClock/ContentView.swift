@@ -9,7 +9,6 @@ enum SettingsKey {
     static let ambienceOn = "ambienceOn"
     static let ambience = "ambience"
     static let ambienceVolume = "ambienceVolume"
-    static let ambienceOnlyRunning = "ambienceOnlyRunning"
     static let lastCustomMs = "lastCustomMs"
     static let seenHint = "seenHint"
     // Bluetooth remote
@@ -35,7 +34,6 @@ struct ContentView: View {
     @AppStorage(SettingsKey.ambienceOn) private var ambienceOn = false
     @AppStorage(SettingsKey.ambience) private var ambienceID = "excited"
     @AppStorage(SettingsKey.ambienceVolume) private var ambienceVolume = 0.5
-    @AppStorage(SettingsKey.ambienceOnlyRunning) private var ambienceOnlyRunning = false
     @AppStorage(SettingsKey.seenHint) private var seenHint = false
     @AppStorage(SettingsKey.remoteEnabled) private var remoteEnabled = false
     @AppStorage(SettingsKey.remoteMode) private var remoteMode = false
@@ -99,7 +97,6 @@ struct ContentView: View {
         }
         .onChange(of: ambienceOn) { _, _ in syncAmbience() }
         .onChange(of: ambienceID) { _, _ in syncAmbience() }
-        .onChange(of: ambienceOnlyRunning) { _, _ in syncAmbience() }
         .onChange(of: store.isUnlocked) { _, _ in
             syncAmbience()
             syncRemoteServer()
@@ -187,11 +184,12 @@ struct ContentView: View {
         UIApplication.shared.isIdleTimerDisabled = keepOn
     }
 
-    /// Crowd noise (part of the unlock) plays when enabled, and optionally only while the clock runs.
+    /// Crowd noise (part of the unlock) plays only while the clock runs; it fades out in about
+    /// a second when the clock stops or the buzzer sounds.
     private func syncAmbience() {
         let engine = AmbienceEngine.shared
         engine.setScenario(AmbienceCatalog.availableID(ambienceID))
-        if store.isUnlocked && ambienceOn && (!ambienceOnlyRunning || model.isRunning) {
+        if store.isUnlocked && ambienceOn && model.isRunning {
             engine.start()
         } else {
             engine.stop()
