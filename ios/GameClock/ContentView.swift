@@ -84,8 +84,10 @@ struct ContentView: View {
                 // started/stopped the clock and settings never opened). A child's gesture
                 // wins over its parent's.
                 .overlay(alignment: .topTrailing) { gear }
-                .overlay(alignment: .bottomLeading) { playPauseIcon }
-                .overlay(alignment: .bottomTrailing) { resetIcon }
+                // Play/pause and reset side by side in the bottom-right corner.
+                .overlay(alignment: .bottomTrailing) {
+                    HStack(spacing: -8) { playPauseIcon; resetIcon }
+                }
                 .overlay(alignment: .bottom) {
                     if !seenHint { hint }
                 }
@@ -155,7 +157,7 @@ struct ContentView: View {
             .accessibilityAction { showSettings = true }
     }
 
-    /// Play/Pause, bottom left: dim gray that blends into the background but is easy to find.
+    /// Play/Pause, bottom right next to reset: dim gray that blends into the background but is easy to find.
     private var playPauseIcon: some View {
         ClockControlIcon(systemName: model.isRunning ? "pause.fill" : "play.fill",
                          label: model.isRunning ? "Pause" : "Start",
@@ -165,7 +167,7 @@ struct ContentView: View {
         .disabled(model.isExpired)
     }
 
-    /// Reset, bottom right. Pause first: a tap never resets a running clock.
+    /// Reset, in the bottom-right corner. Pause first: a tap never resets a running clock.
     private var resetIcon: some View {
         ClockControlIcon(systemName: "arrow.counterclockwise", label: "Reset",
                          color: chrome, opacity: model.isRunning ? 0.07 : 0.3) {

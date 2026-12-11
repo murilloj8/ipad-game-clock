@@ -48,6 +48,15 @@ test('icon controls on the clock: play/pause, and reset only while paused', asyn
   const reset = page.locator('#ctl-reset');
   await expect(play).toHaveAttribute('aria-label', 'Start');
   await expect(play).toHaveText(''); // icons only
+  // both in the bottom-right corner, play/pause just left of reset, in one row
+  const vw = page.viewportSize().width;
+  const pb = await play.boundingBox();
+  const rb = await reset.boundingBox();
+  expect(pb.x).toBeGreaterThan(vw / 2);
+  expect(pb.x + pb.width).toBeLessThanOrEqual(rb.x);
+  expect(rb.x - (pb.x + pb.width)).toBeLessThan(24);
+  expect(Math.abs(pb.y - rb.y)).toBeLessThan(1);
+  expect(rb.x + rb.width).toBeGreaterThan(vw - 40);
   await play.click();
   await expectState(page, 'running');
   await expect(play).toHaveAttribute('aria-label', 'Pause');

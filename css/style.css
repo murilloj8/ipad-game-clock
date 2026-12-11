@@ -128,10 +128,11 @@ body[data-state="running"] .gear { opacity: 0.06; }
   cursor: pointer;
 }
 .ctl svg { width: 100%; height: 100%; display: block; }
-.ctl-left { left: calc(var(--safe-l) + 10px); }
-.ctl-right { right: calc(var(--safe-r) + 10px); }
+/* both in the bottom-right corner: reset in the corner, play/pause just to its left */
+.ctl-corner { right: calc(var(--safe-r) + 10px); }
+.ctl-next { right: calc(var(--safe-r) + 10px + 64px + 8px); }
 .ctl:disabled { opacity: 0.08; cursor: default; }
-body[data-state="running"] .ctl-left { opacity: 0.16; }
+body[data-state="running"] .ctl-next { opacity: 0.16; }
 .ctl:focus-visible { outline: 2px solid var(--accent); }
 .i-pause { display: none !important; }
 body[data-state="running"] .i-play { display: none !important; }

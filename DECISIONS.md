@@ -271,7 +271,9 @@ In both the iOS app and the web clock:
 
 - **Under an hour.** Period lengths go up to 59:59; the minute picker stops at 59. The remote follows the
   same limit.
-- **Icon-only play/pause and reset on the clock screen**, bottom left and right, dim (30 % white, 16 %
+- **Icon-only play/pause and reset on the clock screen**, side by side in the bottom-right corner
+  (play/pause first, reset in the corner; at first they were in opposite corners, moved the same day at
+  the user's request; still one icon that switches between ▶ and ❚❚), dim (30 % white, 16 %
   while running) so they blend into the background; on a light background they turn dark. Reset is
   disabled while the clock runs, so a single tap never resets a running game (the 1-second hold still
   works as before). The Game tab's Start/Stop/Reset use the same icons.

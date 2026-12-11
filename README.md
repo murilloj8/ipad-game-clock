@@ -12,8 +12,8 @@ there's a native SwiftUI version for iPad and iPhone in [`ios/`](ios/README.md).
 - Huge seven-segment digits on a black (or chosen) background, in landscape or portrait
 - `MM:SS`, switching to `SS.t` tenths in the final minute (59.9 … 0.0), up to 59:59 (under an hour)
 - **Tap anywhere** to start/stop. **Hold 1 s** to reset (a single tap never resets)
-- Dim icon-only **play/pause** (bottom left) and **reset** (bottom right) buttons that blend into the
-  background; reset works once the clock is paused
+- Dim icon-only **play/pause** and **reset** buttons side by side in the bottom-right corner, blending
+  into the background; reset works once the clock is paused
 - **Period digit** under the time, like a gym scoreboard: 1–4 periods (4 quarters by default). Tap it for
   the next period; resetting after the buzzer moves to the next period automatically
 - Gear button (top-right) opens settings with three tabs:
