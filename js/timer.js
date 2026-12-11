@@ -3,7 +3,7 @@
 // Remaining time is never decremented per tick. While running we store the
 // absolute end time on a monotonic clock and compute remaining = end - now.
 
-export const MAX_MS = (99 * 60 + 59) * 1000; // 99:59
+export const MAX_MS = (59 * 60 + 59) * 1000; // 59:59, under an hour
 export const TENTHS_THRESHOLD_MS = 60_000; // below one minute → SS.t
 
 export function clampDuration(ms) {

@@ -14,7 +14,7 @@ final class ClockFormatTests: XCTestCase {
         XCTAssertEqual(ClockFormat.format(12 * 60_000), "12:00")
         XCTAssertEqual(ClockFormat.format(60_999), "1:00")
         XCTAssertEqual(ClockFormat.format(61_000), "1:01")
-        XCTAssertEqual(ClockFormat.format(ClockFormat.maxMs), "99:59")
+        XCTAssertEqual(ClockFormat.format(ClockFormat.maxMs), "59:59") // under an hour
         XCTAssertEqual(ClockFormat.format(8 * 60_000 + 5_000), "8:05")
     }
 

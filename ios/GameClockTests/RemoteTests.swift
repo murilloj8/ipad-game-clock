@@ -166,7 +166,7 @@ final class RemoteCommandHandlerTests: XCTestCase {
         XCTAssertEqual(defaults.double(forKey: SettingsKey.lastCustomMs), 95_000)
 
         handler.apply(.setDuration(ms: 500)) // under 1 s
-        handler.apply(.setDuration(ms: 100 * 60_000)) // over 99:59
+        handler.apply(.setDuration(ms: 60 * 60_000)) // an hour: over 59:59
         handler.apply(.setDuration(ms: 61_500)) // not whole seconds
         XCTAssertEqual(model.durationMs, 95_000)
 

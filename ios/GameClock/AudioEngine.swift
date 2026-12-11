@@ -21,6 +21,11 @@ enum SoundCatalog {
         SoundOption(id: "goat", name: "Goat scream"),
         SoundOption(id: "slidewhistle", name: "Slide whistle"),
     ]
+
+    /// The user's own recorded buzzer (see BuzzerRecorder). Not in `all`, whose order the
+    /// Bluetooth remote relies on; the remote sends index `all.count` for it.
+    static let recordingID = "recording"
+    static let recordingName = "My recording"
 }
 
 /// Plays the buzzer sounds. Uses AVAudioPlayer for the bundled files and an
@@ -92,7 +97,26 @@ final class AudioEngine {
         }
     }
 
+    /// Loads (or forgets) the recorded buzzer after it's recorded or deleted.
+    func reloadRecording() {
+        players[SoundCatalog.recordingID]?.stop()
+        players[SoundCatalog.recordingID] = nil
+        let url = BuzzerRecorder.fileURL
+        guard FileManager.default.fileExists(atPath: url.path),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+        player.volume = gain
+        player.prepareToPlay()
+        players[SoundCatalog.recordingID] = player
+    }
+
+    /// Back to playback only, after recording.
+    func restoreSession() {
+        configureSession()
+        players.values.forEach { $0.prepareToPlay() }
+    }
+
     private func loadPlayers() {
+        reloadRecording()
         for sound in SoundCatalog.all {
             guard let url = Bundle.main.url(forResource: sound.id, withExtension: "m4a", subdirectory: "sounds") else {
                 print("Missing sound file for \(sound.id); synthesized fallback will be used")

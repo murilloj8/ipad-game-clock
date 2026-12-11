@@ -5,8 +5,12 @@ import { AmbienceEngine, AMBIENCE_SCENARIOS } from './ambience.js';
 import { KeepAwake, createKeepAwakeVideo, iosVersion, wakeLockReliable } from './keepawake.js';
 import { KEEPAWAKE_VIDEO } from './keepawake-video.js';
 import {
-  loadSettings, saveSettings, COLOR_PRESETS, TIME_PRESETS_MIN, getFlag, setFlag, TIP_KEY, isCustomDuration,
+  loadSettings, saveSettings, COLOR_PRESETS, BACKGROUND_PRESETS, TIME_PRESETS_MIN, PERIOD_COUNTS, RECORDING_ID,
+  getFlag, setFlag, TIP_KEY, isCustomDuration, tooSimilar, isLight,
 } from './settings.js';
+import {
+  BuzzerRecorder, recordingSupported, hasRecording, loadRecording, deleteRecording,
+} from './recorder.js';
 
 const LONG_PRESS_MS = 1000;
 const MOVE_TOLERANCE_PX = 24;
@@ -21,9 +25,14 @@ const els = {
   volume: $('volume'), volumeOut: $('volume-out'), tip: $('tip'), tipOk: $('tip-ok'),
   ambOn: $('amb-on'), ambList: $('amb-list'), ambVolume: $('amb-volume'), ambVolumeOut: $('amb-volume-out'),
   awake: $('awake-status'),
+  period: $('period'), ctlPlay: $('ctl-play'), ctlReset: $('ctl-reset'),
+  periods: $('periods'), periodNow: $('period-now'), periodNext: $('period-next'), periodFirst: $('period-first'),
+  bgSwatches: $('bg-swatches'), colorWarning: $('color-warning'),
+  rec: $('rec'), recDelete: $('rec-delete'), recMsg: $('rec-msg'),
 };
 
 const settings = loadSettings(SOUND_IDS);
+let recordingLoaded = false;
 const audio = new AudioEngine(SOUNDS);
 audio.setVolume(settings.volume);
 const ambience = new AmbienceEngine(() => audio.ctx);
@@ -33,6 +42,10 @@ ambience.setVolume(settings.ambienceVolume);
 /** Audio may only start after a user gesture, so call this from gestures and state changes. */
 function unlockAudio() {
   audio.unlock();
+  if (!recordingLoaded && audio.ctx) {
+    recordingLoaded = true;
+    loadRecording().then((data) => data && audio.setRecording(data, RECORDING_ID));
+  }
   syncAmbience();
   keepAwake.poke(); // every gesture is a chance to re-acquire a lost wake lock / restart the video
 }
@@ -41,6 +54,10 @@ const timer = new GameTimer({ durationMs: settings.durationMs, onExpire: buzz })
 
 // ---------------------------------------------------------------- display
 const displays = { long: createDisplay('88:88'), short: createDisplay('88.8') };
+const periodDisplay = createDisplay('8');
+els.period.replaceChildren(periodDisplay.svg);
+const aspect = (svg) => svg.viewBox.baseVal.width / svg.viewBox.baseVal.height;
+document.documentElement.style.setProperty('--period-aspect', String(aspect(periodDisplay.svg)));
 let activeLayout = null;
 let lastText = null;
 
@@ -50,6 +67,7 @@ function render() {
   const layout = isTenthsMode(ms) ? 'short' : 'long';
   if (layout !== activeLayout) {
     els.clock.replaceChildren(displays[layout].svg);
+    document.documentElement.style.setProperty('--time-aspect', String(aspect(displays[layout].svg)));
     activeLayout = layout;
     lastText = null;
   }
@@ -82,9 +100,13 @@ function updateState() {
     : timer.getRemaining() < timer.durationMs ? 'paused' : 'idle';
   if (els.body.dataset.state !== state) {
     els.body.dataset.state = state;
-    els.startstop.textContent = timer.running ? 'Stop' : 'Start';
+    const label = timer.running ? 'Pause' : 'Start';
+    els.startstop.setAttribute('aria-label', label);
+    els.ctlPlay.setAttribute('aria-label', label);
     els.startstop.classList.toggle('stop', timer.running);
     els.startstop.disabled = !timer.running && timer.getRemaining() <= 0;
+    els.ctlPlay.disabled = els.startstop.disabled;
+    els.ctlReset.disabled = timer.running; // pause first: a tap never resets a running clock
     syncKeepAwake(state);
     syncTimeLock();
     syncAmbience();
@@ -106,8 +128,11 @@ function stop() {
   render();
 }
 function toggle() { timer.running ? stop() : start(); }
+/** After the buzzer at 0.0, Reset also moves on to the next period. */
 function reset() {
+  const periodOver = timer.expired;
   timer.reset();
+  if (periodOver) nextPeriod();
   clearTimeout(backupTimeout);
   els.clock.classList.remove('flash');
   render();
@@ -123,9 +148,12 @@ function setDuration(ms) {
   render();
 }
 
+/** A recording that's gone (or not decoded) falls back to the arena buzzer. */
+const effectiveSound = () => (settings.sound === RECORDING_ID && !hasRecording() ? 'buzzer' : settings.sound);
+
 function buzz() {
   clearTimeout(backupTimeout);
-  audio.play(settings.sound);
+  audio.play(effectiveSound());
   ambience.duck();
   els.clock.classList.remove('flash');
   void els.clock.offsetWidth; // restart the animation
@@ -140,7 +168,8 @@ let press = null;
 els.face.addEventListener('pointerdown', (e) => {
   if (!e.isPrimary) return;
   unlockAudio();
-  const p = { x: e.clientX, y: e.clientY, id: e.pointerId, long: false, timer: 0 };
+  const p = { x: e.clientX, y: e.clientY, id: e.pointerId, long: false, timer: 0,
+    onPeriod: !!e.target.closest?.('#period') };
   p.timer = setTimeout(() => {
     p.long = true;
     reset();
@@ -157,7 +186,9 @@ els.face.addEventListener('pointerup', (e) => {
   if (!press || e.pointerId !== press.id) return;
   const p = press;
   cancelPress();
-  if (!p.long) toggle();
+  if (p.long) return;
+  // Tapping the period digit picks the next period; while running it stops the clock like the face.
+  if (p.onPeriod && !timer.running) nextPeriod(); else toggle();
 });
 els.face.addEventListener('pointercancel', cancelPress);
 function cancelPress() {
@@ -204,6 +235,41 @@ els.close.addEventListener('click', closePanel);
 els.backdrop.addEventListener('pointerdown', (e) => { e.preventDefault(); closePanel(); });
 els.startstop.addEventListener('click', toggle);
 els.reset.addEventListener('click', reset);
+els.ctlPlay.addEventListener('click', () => { unlockAudio(); toggle(); });
+els.ctlReset.addEventListener('click', () => { if (!timer.running) reset(); });
+
+// periods: a single digit under the time, like a gym scoreboard
+function showPeriod() {
+  periodDisplay.set(String(settings.period));
+  els.period.dataset.period = String(settings.period);
+  els.period.setAttribute('aria-label', `Period ${settings.period}`);
+  els.periodNow.textContent = `Now in period ${settings.period}`;
+  els.periodFirst.disabled = settings.period === 1;
+  for (const b of els.periods.children) b.setAttribute('aria-checked', String(Number(b.dataset.n) === settings.periods));
+}
+function setPeriod(n) {
+  settings.period = n;
+  saveSettings(settings);
+  showPeriod();
+}
+function nextPeriod() { setPeriod((settings.period % settings.periods) + 1); }
+for (const n of PERIOD_COUNTS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'period-btn';
+  b.setAttribute('role', 'radio');
+  b.dataset.n = String(n);
+  b.textContent = String(n);
+  b.addEventListener('click', () => {
+    settings.periods = n;
+    if (settings.period > n) settings.period = n;
+    saveSettings(settings);
+    showPeriod();
+  });
+  els.periods.appendChild(b);
+}
+els.periodNext.addEventListener('click', nextPeriod);
+els.periodFirst.addEventListener('click', () => setPeriod(1));
 
 // Period length: preset buttons (plus the last custom time), and minute/second pickers that apply
 // as soon as a value is chosen. All of it is locked while the clock runs.
@@ -247,7 +313,7 @@ function syncTimeLock() {
 function fillSelect(select, max) {
   for (let i = 0; i <= max; i++) select.add(new Option(String(i).padStart(select === els.sec ? 2 : 1, '0'), String(i)));
 }
-fillSelect(els.min, 99);
+fillSelect(els.min, 59); // under an hour
 fillSelect(els.sec, 59);
 function applyPickers() {
   const ms = (Number(els.min.value) * 60 + Number(els.sec.value)) * 1000;
@@ -257,45 +323,85 @@ function applyPickers() {
 els.min.addEventListener('change', applyPickers);
 els.sec.addEventListener('change', applyPickers);
 
-// colors
-function applyColor(c) {
-  document.documentElement.style.setProperty('--digit', c);
-  for (const sw of els.swatches.querySelectorAll('.swatch')) {
-    sw.classList.toggle('active', sw.dataset.color === c);
+// colors: digits and background, never the same or too close (a warning explains why)
+function showColorWarning() {
+  if (els.colorWarning.open) return;
+  if (typeof els.colorWarning.showModal === 'function') els.colorWarning.showModal();
+  else els.colorWarning.setAttribute('open', '');
+}
+function markSwatches(container, value) {
+  for (const sw of container.querySelectorAll('.swatch')) sw.classList.toggle('active', sw.dataset.color === value);
+}
+function applyColors() {
+  const root = document.documentElement.style;
+  root.setProperty('--digit', settings.color);
+  root.setProperty('--bg', settings.background);
+  root.setProperty('--chrome', isLight(settings.background) ? '#000000' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', settings.background);
+  markSwatches(els.swatches, settings.color);
+  markSwatches(els.bgSwatches, settings.background);
+  customColor.value = settings.color;
+  customBg.value = settings.background;
+}
+/** Applies a color, or refuses it with the warning. Returns true when applied. */
+function trySetColor(key, value, { warn = true } = {}) {
+  const digits = key === 'color' ? value : settings.color;
+  const background = key === 'background' ? value : settings.background;
+  if (tooSimilar(digits, background)) {
+    if (warn) showColorWarning();
+    return false;
   }
-  customColor.value = c;
-}
-for (const { name, value } of COLOR_PRESETS) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'swatch';
-  b.style.background = value;
-  b.dataset.color = value;
-  b.title = name;
-  b.setAttribute('aria-label', name);
-  b.addEventListener('click', () => setColor(value));
-  els.swatches.appendChild(b);
-}
-const customWrap = document.createElement('label');
-customWrap.className = 'swatch swatch-custom';
-customWrap.title = 'Custom color';
-const customColor = document.createElement('input');
-customColor.type = 'color';
-customColor.id = 'custom-color';
-customColor.setAttribute('aria-label', 'Custom color');
-customColor.addEventListener('input', () => setColor(customColor.value.toLowerCase()));
-customWrap.appendChild(customColor);
-els.swatches.appendChild(customWrap);
-
-function setColor(c) {
-  settings.color = c;
+  settings[key] = value;
   saveSettings(settings);
-  applyColor(c);
+  applyColors();
+  return true;
 }
+function buildSwatches(container, presets, key, label) {
+  for (const { name, value } of presets) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.background = value;
+    b.dataset.color = value;
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    b.addEventListener('click', () => trySetColor(key, value));
+    container.appendChild(b);
+  }
+  const wrap = document.createElement('label');
+  wrap.className = 'swatch swatch-custom';
+  wrap.title = label;
+  const input = document.createElement('input');
+  input.type = 'color';
+  input.setAttribute('aria-label', label);
+  // Live while dragging; a refused color is reported once the picker closes ('change').
+  input.addEventListener('input', () => trySetColor(key, input.value.toLowerCase(), { warn: false }));
+  input.addEventListener('change', () => {
+    if (!trySetColor(key, input.value.toLowerCase(), { warn: false })) {
+      showColorWarning();
+      applyColors(); // put the picker back on the color in use
+    }
+  });
+  wrap.appendChild(input);
+  container.appendChild(wrap);
+  return input;
+}
+const customColor = buildSwatches(els.swatches, COLOR_PRESETS, 'color', 'Custom digit color');
+customColor.id = 'custom-color';
+const customBg = buildSwatches(els.bgSwatches, BACKGROUND_PRESETS, 'background', 'Custom background color');
+customBg.id = 'custom-bg';
 
 // buzzer: one dropdown plus a preview button
 for (const snd of SOUNDS) els.sound.add(new Option(snd.name, snd.id));
-els.sound.value = settings.sound;
+const recordingOption = new Option('My recording', RECORDING_ID);
+function showRecording() {
+  const has = hasRecording();
+  if (has && !recordingOption.parentNode) els.sound.add(recordingOption);
+  if (!has && recordingOption.parentNode) recordingOption.remove();
+  els.sound.value = effectiveSound();
+  els.recDelete.hidden = !has;
+  if (!recorder.recording) els.rec.textContent = has ? '🎙 Record again' : '🎙 Record your own buzzer';
+}
 els.sound.addEventListener('change', () => {
   settings.sound = els.sound.value;
   saveSettings(settings);
@@ -304,7 +410,46 @@ els.sound.addEventListener('change', () => {
 });
 els.soundPlay.addEventListener('click', () => {
   unlockAudio();
-  audio.preview(settings.sound);
+  audio.preview(effectiveSound());
+});
+
+// record your own buzzer (5 s max, kept on this device)
+function recMessage(text) {
+  els.recMsg.textContent = text ?? '';
+  els.recMsg.hidden = !text;
+}
+const recorder = new BuzzerRecorder({
+  onTick: (left) => { els.rec.textContent = `■ Stop (${left.toFixed(1)} s left)`; },
+  onDone: async () => {
+    els.rec.classList.remove('recording');
+    unlockAudio();
+    await audio.setRecording(await loadRecording(), RECORDING_ID);
+    settings.sound = RECORDING_ID;
+    saveSettings(settings);
+    showRecording();
+    audio.preview(RECORDING_ID);
+  },
+  onError: (text) => {
+    els.rec.classList.remove('recording');
+    recMessage(text);
+    showRecording();
+  },
+});
+els.rec.addEventListener('click', () => {
+  unlockAudio();
+  if (recorder.recording) { recorder.stop(); return; }
+  if (!recordingSupported()) { recMessage('This browser can\'t record sound.'); return; }
+  if (timer.running) return;
+  recMessage(null);
+  audio.stopAll();
+  els.rec.classList.add('recording');
+  recorder.start();
+});
+els.recDelete.addEventListener('click', () => {
+  deleteRecording();
+  audio.setRecording(null, RECORDING_ID);
+  if (settings.sound === RECORDING_ID) { settings.sound = 'buzzer'; saveSettings(settings); }
+  showRecording();
 });
 
 // volume
@@ -424,7 +569,9 @@ function maybeShowTip() {
 els.tipOk.addEventListener('click', () => { setFlag(TIP_KEY); els.tip.hidden = true; });
 
 // ---------------------------------------------------------------- boot
-applyColor(settings.color);
+applyColors();
+showPeriod();
+showRecording();
 syncTimeInputs();
 render();
 
@@ -433,4 +580,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 
 // Handy for debugging and for the end-to-end tests.
-window.gameClock = { timer, audio, ambience, settings, render, keepAwake };
+window.gameClock = { timer, audio, ambience, settings, render, keepAwake, recorder };

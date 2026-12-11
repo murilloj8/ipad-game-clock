@@ -218,7 +218,7 @@ private struct RemoteControls: View {
                 Text("Custom").foregroundStyle(.secondary)
                 Spacer()
                 Picker("Minutes", selection: durationPart(minutes: true)) {
-                    ForEach(0...99, id: \.self) { Text("\($0)").tag($0) }
+                    ForEach(0...59, id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
@@ -255,10 +255,14 @@ private struct RemoteControls: View {
                 get: { Int(state.soundIndex) },
                 set: { i in
                     client.send(.setSound(index: UInt8(i)))
-                    previewOnRemote(sound: SoundCatalog.all[i].id)
+                    // The clock's own recording isn't on this device, so it isn't previewed here.
+                    if i < SoundCatalog.all.count { previewOnRemote(sound: SoundCatalog.all[i].id) }
                 }
             )) {
                 ForEach(SoundCatalog.all.indices, id: \.self) { Text(SoundCatalog.all[$0].name).tag($0) }
+                if state.hasRecording {
+                    Text("The clock's recording").tag(SoundCatalog.all.count)
+                }
             }
             .pickerStyle(.menu)
             volumeSlider(state.volume, label: "Buzzer volume") { .setVolume(percent: $0) }
@@ -292,8 +296,6 @@ private struct RemoteControls: View {
             volumeSlider(state.ambienceVolume, label: "Crowd volume") { .setAmbienceVolume(percent: $0) }
         } header: {
             Text("Crowd noise")
-        } footer: {
-            Text("Plays only while the clock is running. Picking a sound or a crowd plays a 5-second sample on this device.")
         }
     }
 

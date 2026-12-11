@@ -32,9 +32,12 @@ test('custom time applies as soon as it is picked, no Set button', async ({ page
   await expect(page.locator('#sec')).toHaveValue('0'); // ...but the pickers keep your choice
   await page.locator('#sec').selectOption('45');
   await expectDisplay(page, '45.0');
-  await page.locator('#min').selectOption('99');
+  await page.locator('#min').selectOption('59');
   await page.locator('#sec').selectOption('59');
-  await expectDisplay(page, '99:59');
+  await expectDisplay(page, '59:59');
+  // under an hour: the minute picker stops at 59
+  await expect(page.locator('#min option')).toHaveCount(60);
+  await expect(page.locator('#min option').last()).toHaveText('59');
 });
 
 test('the last custom time becomes an extra preset and persists', async ({ page }) => {

@@ -30,6 +30,9 @@ struct RemoteCommandHandler {
         case .setVolume(let p):
             defaults.set(Double(min(p, 100)) / 100, forKey: SettingsKey.volume)
         case .setSound(let i):
+            if Int(i) == SoundCatalog.all.count, hasRecording {
+                defaults.set(SoundCatalog.recordingID, forKey: SettingsKey.sound)
+            }
             guard Int(i) < SoundCatalog.all.count else { return }
             defaults.set(SoundCatalog.all[Int(i)].id, forKey: SettingsKey.sound)
         case .setAmbienceOn(let on):
@@ -42,9 +45,16 @@ struct RemoteCommandHandler {
         case .setAmbienceVolume(let p):
             defaults.set(Double(min(p, 100)) / 100, forKey: SettingsKey.ambienceVolume)
         case .setColor(let rgb):
-            defaults.set(String(format: "#%06x", rgb & 0xffffff), forKey: SettingsKey.color)
+            let hex = String(format: "#%06x", rgb & 0xffffff)
+            // Same rule as settings: never the background's color or too close to it.
+            guard !ColorRules.tooSimilar(hex, string(SettingsKey.backgroundColor, FreeTier.backgroundHex)) else { return }
+            defaults.set(hex, forKey: SettingsKey.color)
         }
     }
+
+    /// Whether the clock has a recorded buzzer. Tests can override it.
+    var recordingExists: () -> Bool = { FileManager.default.fileExists(atPath: BuzzerRecorder.fileURL.path) }
+    private var hasRecording: Bool { recordingExists() }
 
     func state(paired: Bool) -> RemoteState {
         var s = RemoteState()
@@ -58,7 +68,12 @@ struct RemoteCommandHandler {
         s.ambienceVolume = percent(SettingsKey.ambienceVolume, 0.5)
         s.ambienceOn = defaults.bool(forKey: SettingsKey.ambienceOn)
         let sound = string(SettingsKey.sound, FreeTier.soundID)
-        s.soundIndex = UInt8(SoundCatalog.all.firstIndex { $0.id == sound } ?? 0)
+        s.hasRecording = hasRecording
+        if sound == SoundCatalog.recordingID && hasRecording {
+            s.soundIndex = UInt8(SoundCatalog.all.count)
+        } else {
+            s.soundIndex = UInt8(SoundCatalog.all.firstIndex { $0.id == sound } ?? 0)
+        }
         let mood = AmbienceCatalog.availableID(string(SettingsKey.ambience, "excited"))
         s.ambienceIndex = UInt8(AmbienceCatalog.all.firstIndex { $0.id == mood } ?? 0)
         s.colorRGB = RemoteState.rgb(fromHex: string(SettingsKey.color, FreeTier.colorHex))

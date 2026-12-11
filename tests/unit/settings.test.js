@@ -5,13 +5,13 @@ describe('isCustomDuration', () => {
   it('accepts whole-second lengths that are not presets', () => {
     expect(isCustomDuration(450_000)).toBe(true); // 7:30
     expect(isCustomDuration(1000)).toBe(true);
-    expect(isCustomDuration((99 * 60 + 59) * 1000)).toBe(true);
+    expect(isCustomDuration((59 * 60 + 59) * 1000)).toBe(true);
   });
   it('rejects presets, fractions, zero and out-of-range values', () => {
     for (const m of [8, 10, 12, 20]) expect(isCustomDuration(m * 60_000)).toBe(false);
     expect(isCustomDuration(450_500)).toBe(false);
     expect(isCustomDuration(0)).toBe(false);
-    expect(isCustomDuration(100 * 60_000)).toBe(false);
+    expect(isCustomDuration(60 * 60_000)).toBe(false); // an hour is over the 59:59 limit
     expect(isCustomDuration('450000')).toBe(false);
   });
 });

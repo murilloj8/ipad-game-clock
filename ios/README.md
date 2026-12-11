@@ -4,7 +4,7 @@ A native version of the web clock with the same features, behavior and sound fil
 as a folder reference). It runs on iPad and iPhone. It is being prepared for the App Store (see
 `DECISIONS.md` → App Store preparation); until then you install it on your own device from Xcode.
 
-**Build status:** builds with Xcode 27.2 and passes its 48 unit tests on the iPhone 17 simulator (iOS 27.2).
+**Build status:** builds with Xcode 27.2 and passes its 59 unit tests on the iPhone 17 simulator (iOS 27.2).
 
 ## What's inside
 

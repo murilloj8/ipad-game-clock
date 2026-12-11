@@ -37,12 +37,12 @@ describe('settings validation', () => {
   });
   it('keeps valid values', () => {
     const v = validate({
-      color: '#00FF00', volume: 0.5, durationMs: 480000, sound: 'goat',
-      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, lastCustomMs: null,
+      color: '#00FF00', background: '#0B1F4D', periods: 2, period: 2, volume: 0.5, durationMs: 480000,
+      sound: 'goat', ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, lastCustomMs: null,
     }, ['buzzer', 'goat']);
     expect(v).toEqual({
-      color: '#00ff00', volume: 0.5, durationMs: 480000, sound: 'goat',
-      ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, lastCustomMs: null,
+      color: '#00ff00', background: '#0b1f4d', periods: 2, period: 2, volume: 0.5, durationMs: 480000,
+      sound: 'goat', ambienceOn: true, ambience: 'defense', ambienceVolume: 0.3, lastCustomMs: null,
     });
   });
   it('rejects unknown sounds', () => {

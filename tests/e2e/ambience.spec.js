@@ -92,7 +92,7 @@ test('picking a crowd plays a sample that stops within 5 seconds', async ({ page
   await page.locator('#amb-list button', { hasText: 'Bored' }).click();
   await expect.poll(async () => (await amb(page)).preview).toBe('bored');
   expect((await amb(page)).playing).toBe(false); // a sample, not the live crowd
-  await expect(page.locator('.amb-note')).toContainText('only while the clock is running');
+  await expect(page.locator('.amb-note')).toHaveCount(0); // the note under the crowd volume is gone
   await expect.poll(async () => (await amb(page)).previewing, { timeout: 6500 }).toBe(false);
 
   // picking another crowd replaces the sample; starting the clock ends it

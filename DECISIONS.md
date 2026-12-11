@@ -15,8 +15,8 @@ Judgment calls made while building this, so you can review them. ⚠️ marks th
   font download or font license, scales to any screen and is monospaced by design.
 - **The digits get bigger in the final minute.** `SS.t` has 3 digits instead of 4, and the display always
   fills the available width. This happens once, at 60.0 → 59.9.
-- **Maximum time is 99:59.** The custom-time pickers offer minutes 0–99 and seconds 0–59, so 99:59 is the
-  largest settable value. `0:00` is never applied (see the settings panel section).
+- **Maximum time is 59:59** (was 99:59; changed 11 Dec 2026, see "Clock controls, periods and colors").
+  The custom-time pickers offer minutes 0–59 and seconds 0–59, so 59:59 is the largest settable value. `0:00` is never applied (see the settings panel section).
 - **Paused state:** the digits dim slightly (85 %) so you can tell a paused clock from a fresh one.
 - **At 0.0**, tapping the face does nothing, because there's no time to run. Reset with a 1-second
   long-press or the Reset button.
@@ -237,7 +237,7 @@ A second iPhone or iPad can control the clock. Choices:
   not encrypted: someone with a Bluetooth sniffer at the game could read the code. Acceptable for a game
   clock; iOS pairing with encrypted characteristics is the upgrade path if that ever matters.
 - **The clock stays the authority.** The remote sends commands; the clock applies them with the same rules
-  as its settings (no time change while running, 1 s–99:59, hidden moods refused) and writes settings to
+  as its settings (no time change while running, 1 s–59:59, hidden moods refused) and writes settings to
   UserDefaults, so `@AppStorage` updates the clock's screen and sounds. State is 17 bytes so it fits the
   smallest BLE packet.
 - **Bluetooth permission** is asked only when "Allow a remote" or Remote mode is first used, not at launch.
@@ -264,3 +264,32 @@ In both the iOS app and the web clock:
 - **On the Bluetooth remote, previews play on the remote itself**, at the clock's volume settings, so
   the gym hears nothing.
 - The test purchase file now uses `com.murillo.gameclock.unlock`, to match the bundle ID set in Xcode.
+
+## Clock controls, periods and colors (11 Dec 2026)
+
+In both the iOS app and the web clock:
+
+- **Under an hour.** Period lengths go up to 59:59; the minute picker stops at 59. The remote follows the
+  same limit.
+- **Icon-only play/pause and reset on the clock screen**, bottom left and right, dim (30 % white, 16 %
+  while running) so they blend into the background; on a light background they turn dark. Reset is
+  disabled while the clock runs, so a single tap never resets a running game (the 1-second hold still
+  works as before). The Game tab's Start/Stop/Reset use the same icons.
+- **Number of periods: 1–4, default 4.** The current period shows as a single seven-segment digit under
+  the time, like a gym scoreboard (no "Q" or "Period" label, by choice). Reset after the buzzer at 0.0
+  moves to the next period, and after the last one back to 1; a reset mid-period keeps it. Tapping the
+  digit picks the next period (while running it stops the clock, like the rest of the face). The Game
+  tab also has Next and Back to 1. The period is saved.
+- **Small notes removed** from settings: the crowd note under the volume, the "Red digits are free" line
+  and the "Tap the clock…" line at the bottom. On the web, the screen-stays-on status moved to the Game
+  tab.
+- **Record your own buzzer**: one recording, 5 s max (stops by itself; can stop early), kept only on the
+  device (iOS: Application Support; web: localStorage). It appears as "My recording" in the buzzer list
+  and is selected after recording. Part of the unlock on iOS. iOS turns the microphone on off the main
+  thread, because activating a recording session can block. The Bluetooth remote can pick the clock's
+  recording (state bit 5) but doesn't preview it, since the file is only on the clock.
+- **Background color**: black by default plus 5 dark presets and a custom picker (part of the unlock on
+  iOS; also on the TV picture). **The digits and background may not be the same or close**: below a WCAG
+  contrast of 3:1 the change is refused and a pop-up explains why. Every preset pair passes. The remote's
+  digit colors follow the same rule.
+- Not added to the remote yet: showing or changing the period, and the background color.

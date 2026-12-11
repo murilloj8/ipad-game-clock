@@ -17,6 +17,7 @@ const PRECACHE = [
   'js/audio.js',
   'js/settings.js',
   'js/ambience.js',
+  'js/recorder.js',
   'js/keepawake.js',
   'js/keepawake-video.js',
   'icons/icon-180.png',

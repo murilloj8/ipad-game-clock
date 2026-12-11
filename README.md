@@ -9,15 +9,21 @@ there's a native SwiftUI version for iPad and iPhone in [`ios/`](ios/README.md).
 
 ## Features
 
-- Pure black screen with huge seven-segment digits that fill the screen in landscape or portrait
-- `MM:SS`, switching to `SS.t` tenths in the final minute (59.9 … 0.0), up to 99:59
+- Huge seven-segment digits on a black (or chosen) background, in landscape or portrait
+- `MM:SS`, switching to `SS.t` tenths in the final minute (59.9 … 0.0), up to 59:59 (under an hour)
 - **Tap anywhere** to start/stop. **Hold 1 s** to reset (a single tap never resets)
+- Dim icon-only **play/pause** (bottom left) and **reset** (bottom right) buttons that blend into the
+  background; reset works once the clock is paused
+- **Period digit** under the time, like a gym scoreboard: 1–4 periods (4 quarters by default). Tap it for
+  the next period; resetting after the buzzer moves to the next period automatically
 - Gear button (top-right) opens settings with three tabs:
-  - **Game**: Start/Stop/Reset, 8/10/12/20 min presets plus your last custom time, and minute/second
+  - **Game**: play/pause and reset icons, number of periods, 8/10/12/20 min presets plus your last custom time, and minute/second
     pickers that apply as soon as you choose (no Set button). The time is locked while the clock runs
   - **Sound**: buzzer (11 sounds in one dropdown, with a preview of up to 5 seconds, and volume) and
-    crowd noise (picking a crowd plays a 5-second sample)
-  - **Display**: digit color (6 presets + custom)
+    crowd noise (picking a crowd plays a 5-second sample). **Record your own buzzer** (up to 5 s, kept
+    on the device)
+  - **Display**: digit color and background color (6 presets + custom each). A color the same as, or too
+    close to, the other is refused with a warning (WCAG contrast below 3:1)
 - Buzzer plays once at 0.0 and the digits flash. If a sound file can't load, a synthesized buzzer plays
   instead
 - Accurate timing: remaining = end time − `performance.now()`, so pausing never loses or gains time

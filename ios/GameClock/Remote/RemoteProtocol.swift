@@ -90,6 +90,8 @@ struct RemoteState: Equatable {
     var paused = false
     var expired = false
     var ambienceOn = false
+    /// The clock has a recorded buzzer (sound index `SoundCatalog.all.count`).
+    var hasRecording = false
     var remainingMs: UInt32 = 12 * 60_000
     var durationMs: UInt32 = 12 * 60_000
     var volume: UInt8 = 90
@@ -100,7 +102,7 @@ struct RemoteState: Equatable {
 
     var data: Data {
         var flags: UInt8 = 0
-        for (bit, on) in [paired, running, paused, expired, ambienceOn].enumerated() where on {
+        for (bit, on) in [paired, running, paused, expired, ambienceOn, hasRecording].enumerated() where on {
             flags |= 1 << UInt8(bit)
         }
         var d = Data([RemoteLink.version, flags])
@@ -123,6 +125,7 @@ struct RemoteState: Equatable {
         paused = f & 4 != 0
         expired = f & 8 != 0
         ambienceOn = f & 16 != 0
+        hasRecording = f & 32 != 0
         remainingMs = UInt32(b[2]) | UInt32(b[3]) << 8 | UInt32(b[4]) << 16 | UInt32(b[5]) << 24
         durationMs = UInt32(b[6]) | UInt32(b[7]) << 8 | UInt32(b[8]) << 16 | UInt32(b[9]) << 24
         volume = b[10]

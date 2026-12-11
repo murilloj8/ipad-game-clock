@@ -12,7 +12,7 @@ describe('formatTime', () => {
     expect(formatTime(12 * 60_000)).toBe('12:00');
     expect(formatTime(60_999)).toBe('1:00');
     expect(formatTime(61_000)).toBe('1:01');
-    expect(formatTime(MAX_MS)).toBe('99:59');
+    expect(formatTime(MAX_MS)).toBe('59:59'); // under an hour
     expect(formatTime(8 * 60_000 + 5_000)).toBe('8:05');
   });
 

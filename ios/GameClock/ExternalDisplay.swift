@@ -45,10 +45,11 @@ struct ExternalClockView: View {
     let model: ClockViewModel
     private let store = Store.shared
     @AppStorage(SettingsKey.color) private var colorHex = FreeTier.colorHex
+    @AppStorage(SettingsKey.backgroundColor) private var backgroundHex = FreeTier.backgroundHex
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            (store.isUnlocked ? Color(hex: backgroundHex) : Color.black).ignoresSafeArea()
             if store.isUnlocked {
                 ClockFace(model: model, colorHex: colorHex)
                     .padding(48)

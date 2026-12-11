@@ -76,6 +76,24 @@ export class AudioEngine {
     }));
   }
 
+  /** The user's recorded buzzer (encoded audio), or null to forget it. */
+  async setRecording(data, id = 'recording') {
+    this.buffers.get(id) && this.stopAll();
+    this.buffers.delete(id);
+    if (!data || !this.ctx) return false;
+    try {
+      const buf = await new Promise((resolve, reject) => {
+        const p = this.ctx.decodeAudioData(data.slice(0), resolve, reject);
+        if (p && p.then) p.then(resolve, reject);
+      });
+      this.buffers.set(id, buf);
+      return true;
+    } catch (err) {
+      console.warn('The recorded buzzer could not be decoded', err);
+      return false;
+    }
+  }
+
   setVolume(v) {
     this.volume = Math.min(1, Math.max(0, v));
     if (this.master) this.master.gain.setTargetAtTime(this.#gain(), this.ctx.currentTime, 0.01);

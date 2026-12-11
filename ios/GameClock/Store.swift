@@ -7,6 +7,7 @@ import StoreKit
 enum FreeTier {
     static let soundID = "buzzer"
     static let colorHex = "#ff2a1f"
+    static let backgroundHex = "#000000"
 }
 
 /// The one-time "Unlock everything" in-app purchase (non-consumable), using StoreKit 2.

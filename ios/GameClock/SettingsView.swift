@@ -16,6 +16,7 @@ struct SettingsView: View {
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(SettingsKey.color) private var colorHex = "#ff2a1f"
+    @AppStorage(SettingsKey.backgroundColor) private var backgroundHex = FreeTier.backgroundHex
     @AppStorage(SettingsKey.sound) private var soundID = "buzzer"
     @AppStorage(SettingsKey.volume) private var volume = 0.9
     @AppStorage(SettingsKey.durationMs) private var durationMs = 12.0 * 60_000
@@ -33,9 +34,11 @@ struct SettingsView: View {
     }()
     @State private var minutes = 12
     @State private var seconds = 0
+    @State private var colorWarning = false
+    private let recorder = BuzzerRecorder.shared
 
     static let presets = [8, 10, 12, 20]
-    private static let maxMs = Double(99 * 60 + 59) * 1000
+    private static let maxMs = ClockFormat.maxMs
     static let shortNames = ["excited": "Excited", "bored": "Bored", "defense": "D-Fence", "aggressive": "Aggressive"]
 
     struct ColorPreset: Hashable {
@@ -49,10 +52,38 @@ struct SettingsView: View {
         ColorPreset(name: "Cyan", hex: "#19e6ff"), ColorPreset(name: "Yellow", hex: "#ffe600"),
     ]
 
+    static let backgrounds: [ColorPreset] = [
+        ColorPreset(name: "Black", hex: "#000000"), ColorPreset(name: "Charcoal", hex: "#1c1c1e"),
+        ColorPreset(name: "Navy", hex: "#0b1f4d"), ColorPreset(name: "Forest green", hex: "#0d3b1e"),
+        ColorPreset(name: "Maroon", hex: "#4a0d0d"), ColorPreset(name: "Purple", hex: "#2e1250"),
+    ]
+
     private var shownColor: String { store.isUnlocked ? colorHex : FreeTier.colorHex }
+    private var shownBackground: String { store.isUnlocked ? backgroundHex : FreeTier.backgroundHex }
+
+    /// The digits and background may not be the same or too close; a refused color shows a warning.
+    private func setDigitColor(_ hex: String) {
+        guard hex != colorHex else { return }
+        if ColorRules.tooSimilar(hex, backgroundHex) { colorWarning = true } else { colorHex = hex }
+    }
+
+    private func setBackground(_ hex: String) {
+        guard hex != backgroundHex else { return }
+        if ColorRules.tooSimilar(colorHex, hex) { colorWarning = true } else { backgroundHex = hex }
+    }
 
     private var customColor: Binding<Color> {
-        Binding(get: { Color(hex: colorHex) }, set: { colorHex = $0.hexString })
+        Binding(get: { Color(hex: colorHex) }, set: { setDigitColor($0.hexString) })
+    }
+
+    private var customBackground: Binding<Color> {
+        Binding(get: { Color(hex: backgroundHex) }, set: { setBackground($0.hexString) })
+    }
+
+    private var shownSound: String {
+        guard store.isUnlocked else { return FreeTier.soundID }
+        if soundID == SoundCatalog.recordingID && !recorder.hasRecording { return FreeTier.soundID }
+        return soundID
     }
 
     /// A whole-second period length that isn't one of the preset buttons.
@@ -88,14 +119,6 @@ struct SettingsView: View {
                     if !store.isUnlocked { unlockSection }
                     remoteTab
                 }
-
-                Section {
-                    Text("Tap the clock to start/stop · Hold 1 s to reset")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                }
-                .listRowBackground(Color.clear)
             }
             .navigationTitle("Game Clock")
             .navigationBarTitleDisplayMode(.inline)
@@ -114,6 +137,19 @@ struct SettingsView: View {
         } message: {
             Text(store.message ?? "")
         }
+        .alert(ColorRules.warningTitle, isPresented: $colorWarning) {
+            Button("OK") {}
+        } message: {
+            Text(ColorRules.warningMessage)
+        }
+        .alert("Record a buzzer", isPresented: Binding(
+            get: { recorder.message != nil },
+            set: { if !$0 { recorder.message = nil } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(recorder.message ?? "")
+        }
         .onAppear(perform: syncFields)
         // Remember the final custom time (not the in-between values while picking).
         .onDisappear {
@@ -125,20 +161,56 @@ struct SettingsView: View {
 
     @ViewBuilder private var gameTab: some View {
         Section {
-            HStack(spacing: 12) {
-                Button(model.isRunning ? "Stop" : "Start") {
+            // Same icons as on the clock screen.
+            HStack(spacing: 16) {
+                Button {
                     model.toggle()
                     if model.isRunning { dismiss() }
+                } label: {
+                    Image(systemName: model.isRunning ? "pause.fill" : "play.fill")
+                        .font(.title2)
+                        .frame(width: 64, height: 32)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(model.isRunning ? .red : .blue)
                 .disabled(model.isExpired)
+                .accessibilityLabel(model.isRunning ? "Pause" : "Start")
 
-                Button("Reset") { model.reset(); syncFields() }
-                    .buttonStyle(.bordered)
+                Button {
+                    model.reset(); syncFields()
+                } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.title2.weight(.semibold))
+                        .frame(width: 64, height: 32)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel("Reset")
             }
             .controlSize(.large)
             .frame(maxWidth: .infinity)
+        }
+
+        Section {
+            Picker("Periods", selection: Binding(
+                get: { model.periodCount },
+                set: { model.setPeriodCount($0) }
+            )) {
+                ForEach(ClockViewModel.periodRange, id: \.self) { Text("\($0)").tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            HStack {
+                Text("Now in period \(model.period)")
+                Spacer()
+                Button("Next") { model.nextPeriod() }
+                    .buttonStyle(.bordered)
+                Button("Back to 1") { model.resetPeriod() }
+                    .buttonStyle(.bordered)
+                    .disabled(model.period == 1)
+            }
+            .monospacedDigit()
+        } header: {
+            Text("Number of periods")
         }
 
         Section {
@@ -156,7 +228,7 @@ struct SettingsView: View {
                 Text("Custom").foregroundStyle(.secondary)
                 Spacer()
                 Picker("Minutes", selection: $minutes) {
-                    ForEach(0...99, id: \.self) { Text("\($0)").tag($0) }
+                    ForEach(0...59, id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
@@ -198,7 +270,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label("Unlock everything", systemImage: "lock.open.fill")
                     .font(.headline)
-                Text("All 11 buzzers, crowd noise, digit colors, a clock-only picture on a TV or projector, and control from a second iPhone or iPad over Bluetooth. One-time purchase.")
+                Text("All 11 buzzers, your own recorded buzzer, crowd noise, digit and background colors, a clock-only picture on a TV or projector, and control from a second iPhone or iPad over Bluetooth. One-time purchase.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -240,7 +312,7 @@ struct SettingsView: View {
         Section("Buzzer") {
             HStack {
                 Picker("Sound", selection: Binding(
-                    get: { store.isUnlocked ? soundID : FreeTier.soundID },
+                    get: { shownSound },
                     set: { id in
                         guard store.isUnlocked else { return }
                         soundID = id
@@ -248,11 +320,14 @@ struct SettingsView: View {
                     }
                 )) {
                     ForEach(SoundCatalog.all) { Text($0.name).tag($0.id) }
+                    if recorder.hasRecording {
+                        Text(SoundCatalog.recordingName).tag(SoundCatalog.recordingID)
+                    }
                 }
                 .pickerStyle(.menu)
                 .disabled(!store.isUnlocked)
                 Button {
-                    AudioEngine.shared.preview(store.isUnlocked ? soundID : FreeTier.soundID)
+                    AudioEngine.shared.preview(shownSound)
                 } label: {
                     Image(systemName: "play.fill")
                 }
@@ -260,6 +335,7 @@ struct SettingsView: View {
                 .accessibilityLabel("Preview buzzer")
             }
             volumeRow(value: $volume, label: "Buzzer volume")
+            recordRow
         }
 
         Section {
@@ -287,10 +363,57 @@ struct SettingsView: View {
             .opacity(ambienceOn && store.isUnlocked ? 1 : 0.55)
         } header: {
             Text("Crowd noise")
-        } footer: {
-            Text("Plays only while the clock is running. Pick a crowd to hear a 5-second sample.")
         }
         .disabled(!store.isUnlocked)
+    }
+
+    /// Record your own buzzer (5 s max). It's saved on this device and becomes the buzzer.
+    @ViewBuilder private var recordRow: some View {
+        if recorder.isStarting {
+            HStack {
+                ProgressView()
+                Text("Turning on the microphone…").foregroundStyle(.secondary)
+            }
+        } else if recorder.isRecording {
+            HStack {
+                Image(systemName: "record.circle").foregroundStyle(.red).symbolEffect(.pulse)
+                Text("Recording… " + String(format: "%.1f", BuzzerRecorder.maxSeconds - recorder.elapsed) + " s left")
+                    .monospacedDigit()
+                Spacer()
+                Button {
+                    recorder.stop()
+                } label: {
+                    Image(systemName: "stop.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .accessibilityLabel("Stop recording")
+            }
+        } else {
+            HStack {
+                Button {
+                    recorder.onSaved = {
+                        soundID = SoundCatalog.recordingID
+                        AudioEngine.shared.preview(SoundCatalog.recordingID)
+                    }
+                    Task { await recorder.start() }
+                } label: {
+                    Label(recorder.hasRecording ? "Record again" : "Record your own buzzer", systemImage: "mic.fill")
+                }
+                .disabled(!store.isUnlocked || model.isRunning)
+                Spacer()
+                if recorder.hasRecording {
+                    Button(role: .destructive) {
+                        recorder.delete()
+                    } label: {
+                        Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .disabled(!store.isUnlocked)
+                    .accessibilityLabel("Delete my recording")
+                }
+            }
+        }
     }
 
     private func volumeRow(value: Binding<Double>, label: String) -> some View {
@@ -310,28 +433,42 @@ struct SettingsView: View {
         Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 8)], spacing: 10) {
                 ForEach(Self.colors, id: \.hex) { c in
-                    Button {
-                        colorHex = c.hex
-                    } label: {
-                        Circle()
-                            .fill(Color(hex: c.hex))
-                            .frame(width: 36, height: 36)
-                            .overlay(Circle().stroke(.white, lineWidth: shownColor == c.hex ? 3 : 0))
-                            .opacity(store.isUnlocked || c.hex == FreeTier.colorHex ? 1 : 0.35)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(c.name)
-                    .accessibilityAddTraits(shownColor == c.hex ? .isSelected : [])
+                    swatch(c, selected: shownColor == c.hex, free: c.hex == FreeTier.colorHex) { setDigitColor(c.hex) }
                 }
-                ColorPicker("Custom", selection: customColor, supportsOpacity: false)
+                ColorPicker("Custom digit color", selection: customColor, supportsOpacity: false)
                     .labelsHidden()
             }
         } header: {
             Text("Digit color")
-        } footer: {
-            if !store.isUnlocked { Text("Red digits are free. Other colors come with the unlock.") }
         }
         .disabled(!store.isUnlocked)
+
+        Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 38), spacing: 8)], spacing: 10) {
+                ForEach(Self.backgrounds, id: \.hex) { c in
+                    swatch(c, selected: shownBackground == c.hex, free: c.hex == FreeTier.backgroundHex) { setBackground(c.hex) }
+                }
+                ColorPicker("Custom background color", selection: customBackground, supportsOpacity: false)
+                    .labelsHidden()
+            }
+        } header: {
+            Text("Background color")
+        }
+        .disabled(!store.isUnlocked)
+    }
+
+    private func swatch(_ c: ColorPreset, selected: Bool, free: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Circle()
+                .fill(Color(hex: c.hex))
+                .frame(width: 36, height: 36)
+                .overlay(Circle().stroke(.gray.opacity(0.5), lineWidth: 1)) // dark swatches stay visible
+                .overlay(Circle().stroke(.white, lineWidth: selected ? 3 : 0))
+                .opacity(store.isUnlocked || free ? 1 : 0.35)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(c.name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: - Remote

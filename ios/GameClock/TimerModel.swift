@@ -2,7 +2,7 @@ import Foundation
 
 /// Display formatting, mirroring js/timer.js.
 enum ClockFormat {
-    static let maxMs: Double = (99 * 60 + 59) * 1000 // 99:59
+    static let maxMs: Double = (59 * 60 + 59) * 1000 // 59:59, under an hour
     static let tenthsThresholdMs: Double = 60_000
 
     static func clampDuration(_ ms: Double) -> Double {

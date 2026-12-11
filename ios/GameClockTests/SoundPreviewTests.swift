@@ -47,7 +47,8 @@ final class SoundPreviewTests: XCTestCase {
 
     func testOnlyWhileRunningSettingIsGone() {
         XCTAssertFalse(RemoteState().data.isEmpty)
-        // Bit 5 of the state flags used to carry "only while running"; it's no longer set or read.
+        // Bit 5 of the state flags used to carry "only while running"; it now means "the clock
+        // has a recorded buzzer", so it stays clear here.
         var s = RemoteState()
         s.ambienceOn = true
         s.running = true

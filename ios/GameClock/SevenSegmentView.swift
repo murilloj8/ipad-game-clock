@@ -101,10 +101,12 @@ struct SevenSegmentView: View {
     let tenthsMode: Bool
     let color: Color
     var ghostOpacity: Double = 0.07
+    /// Overrides the layout, e.g. "8" for the single period digit.
+    var pattern: String? = nil
 
     var body: some View {
         Canvas { ctx, size in
-            let (cells, width) = SegmentGeometry.layout(tenthsMode ? "88.8" : "88:88")
+            let (cells, width) = SegmentGeometry.layout(pattern ?? (tenthsMode ? "88.8" : "88:88"))
             let height = SegmentGeometry.H
             let scale = min(size.width / width, size.height / height)
             let ox = (size.width - width * scale) / 2
