@@ -30,17 +30,19 @@ test('tapping the period digit picks the next one, and wraps after the last', as
 });
 
 test('reset after the buzzer moves on to the next period; a reset mid-period does not', async ({ page }) => {
-  await setCustom(page, 0, 1);
+  // 3 s, not 1 s: a slow CI runner could reach 0.0 before the pause click lands
+  await setCustom(page, 0, 3);
   await closePanel(page);
   await tapFace(page);
   await page.locator('#ctl-play').click(); // pause
+  await expectState(page, 'paused');
   await page.locator('#ctl-reset').click();
   await expect(period(page)).toHaveAttribute('data-period', '1');
   await tapFace(page);
-  await expectState(page, 'expired', { timeout: 4000 });
+  await expectState(page, 'expired', { timeout: 6000 });
   await page.locator('#ctl-reset').click();
   await expect(period(page)).toHaveAttribute('data-period', '2');
-  await expectDisplay(page, '1.0');
+  await expectDisplay(page, '3.0');
 });
 
 test('icon controls on the clock: play/pause, and reset only while paused', async ({ page }) => {
